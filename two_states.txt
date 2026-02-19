@@ -5,7 +5,7 @@ model{
   for (s in 1:n.states) {
     psi[s] ~ dbeta(1, 1)   # psi[1] = 1->2; psi[2] = 2->1
     phi[s] ~ dbeta(1, 1)
-    p[s]   ~ dbetA(1, 1)
+    p[s]   ~ dbeta(1, 1)
   }
 
   for (k in 1:3) {
@@ -36,13 +36,13 @@ model{
     omega[2,1,t] <- 0                       # cannot un-enter
     omega[2,2,t] <- phi[1] * (1 - psi[1])   # lives, no move
     omega[2,3,t] <- phi[1] * psi[1]         # lives, moves to B
-    omega[2,4,t] <- 1 - phi              # dies
+    omega[2,4,t] <- 1 - phi[1]              # dies
     
     # from state 3 = alive B
     omega[3,1,t] <- 0                       # cannot un-enter
     omega[3,2,t] <- phi[2] * psi[2]         # lives, moves to A
     omega[3,3,t] <- phi[2] * (1 - psi[2])   # lives, no move
-    omega[3,4,t] <- 1 - phi              # dies
+    omega[3,4,t] <- 1 - phi[2]              # dies
     
     # dead
     omega[4,1,t] <- 0                
@@ -61,12 +61,12 @@ model{
     rho[1,2,t] <- 0
     rho[1,3,t] <- 1
 
-    rho[2,1,t] <- p
+    rho[2,1,t] <- p[1]
     rho[2,2,t] <- 0
     rho[2,3,t] <- 1 - p[1]
  
     rho[3,1,t] <- 0
-    rho[3,2,t] <- p
+    rho[3,2,t] <- p[2]
     rho[3,3,t] <- 1 - p[2]
     
     rho[4,1,t] <- 0
@@ -129,8 +129,8 @@ model{
   N[2, 1] <- B[2, 1]
   
   for (t in 2:(n.occasions - 1)) {
-    N[1, t] <- B[1, t] + phi * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
-    N[2, t] <- B[2, t] + phi * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
+    N[1, t] <- B[1, t] + phi[1] * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
+    N[2, t] <- B[2, t] + phi[2] * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
   }
   
   # for(t in 1:(n.occasions-2)){
