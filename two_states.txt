@@ -1,0 +1,143 @@
+model{
+
+  # Priors 
+  
+  for (s in 1:n.states) {
+    psi[s] ~ dbeta(1, 1)   # psi[1] = 1->2; psi[2] = 2->1
+    phi[s] ~ dbeta(1, 1)
+    p[s]   ~ dbetA(1, 1)
+  }
+
+  for (k in 1:3) {
+    alpha[k] <- 1
+  }
+  
+  for (t in 1:(n.occasions-1)){
+    delta[1:3, t] ~ ddirch(alpha[1:3]) # 1 = no enter, 2 = enter A, 3 = enter B
+  }
+  
+  for (t in 1:(n.occasions-1)){
+    
+    #--------------------------------------------------------      
+    # states (s)
+    # 1 = not yet entered
+    # 2 = alive in Location A
+    # 3 = alive in Location B
+    # 4 = dead
+    #--------------------------------------------------------      
+   
+    # From not-yet-entered
+    omega[1,1,t] <- delta[1, t]             # stay not-entered
+    omega[1,2,t] <- delta[2, t]             # enter A
+    omega[1,3,t] <- delta[3, t]             # enter B
+    omega[1,4,t] <- 0
+    
+    # from state 2 = alive A
+    omega[2,1,t] <- 0                       # cannot un-enter
+    omega[2,2,t] <- phi[1] * (1 - psi[1])   # lives, no move
+    omega[2,3,t] <- phi[1] * psi[1]         # lives, moves to B
+    omega[2,4,t] <- 1 - phi              # dies
+    
+    # from state 3 = alive B
+    omega[3,1,t] <- 0                       # cannot un-enter
+    omega[3,2,t] <- phi[2] * psi[2]         # lives, moves to A
+    omega[3,3,t] <- phi[2] * (1 - psi[2])   # lives, no move
+    omega[3,4,t] <- 1 - phi              # dies
+    
+    # dead
+    omega[4,1,t] <- 0                
+    omega[4,2,t] <- 0   
+    omega[4,3,t] <- 0   
+    omega[4,4,t] <- 1                       # stay dead
+    
+    #--------------------------------------------------------      
+    # observations (O)
+    # 1 = captured in Location A
+    # 2 = captured in Location B
+    # 3 = not captured
+    #--------------------------------------------------------
+   
+    rho[1,1,t] <- 0
+    rho[1,2,t] <- 0
+    rho[1,3,t] <- 1
+
+    rho[2,1,t] <- p
+    rho[2,2,t] <- 0
+    rho[2,3,t] <- 1 - p[1]
+ 
+    rho[3,1,t] <- 0
+    rho[3,2,t] <- p
+    rho[3,3,t] <- 1 - p[2]
+    
+    rho[4,1,t] <- 0
+    rho[4,2,t] <- 0
+    rho[4,3,t] <- 1
+  } # t
+
+  # Likelihood 
+  for (i in 1:MS){
+    # Define latent state at first occasion
+    zeta[i,1,1] <- 1   # All individuals start in state 1 (not yet entered)
+    zeta[i,1,2] <- 0
+    zeta[i,1,3] <- 0
+    zeta[i,1,4] <- 0
+    
+    for (t in 2:(n.occasions)){
+      # State process: draw s(t+1) given s(t)
+      zeta[i,t,1] <- inprod(zeta[i,(t-1),1:4], omega[1:4,1,(t-1)] * rho[1,ys[i,t],(t-1)])
+      zeta[i,t,2] <- inprod(zeta[i,(t-1),1:4], omega[1:4,2,(t-1)] * rho[2,ys[i,t],(t-1)])
+      zeta[i,t,3] <- inprod(zeta[i,(t-1),1:4], omega[1:4,3,(t-1)] * rho[3,ys[i,t],(t-1)])
+      zeta[i,t,4] <- inprod(zeta[i,(t-1),1:4], omega[1:4,4,(t-1)] * rho[4,ys[i,t],(t-1)])
+    } # t
+    lik[i] <- sum(zeta[i,(n.occasions),1:4])
+    fr[i] ~ dbin(lik[i], FR[i])
+  } # i
+  
+  
+  # Derived quantities
+  
+  # total entry probability at time t (both states)
+  for (t in 1:(n.occasions - 1)) {
+    gamma[t] <- sum(delta[2:3, t])   # not currently used
+  }
+  
+  # probability of not entering before t
+  qgamma[1] <- 1
+  for(t in 2:(n.occasions-1)) {
+    qgamma[t] <- prod(delta[1, 1:(t-1)])
+  }
+  
+  # c is unconditional prob of entering state s at time t
+  for (s in 1:2) {
+    for (t in 1:(n.occasions-1)) {
+      c[s, t] <- delta[s + 1, t] * qgamma[t]
+    }
+  }
+  
+  # inclusion probability (probability of ever entering from augmented pop, <1)
+  pi <- sum(c[1:2, 1:(n.occasions-1)])
+  
+  # unconditional entry 
+  for (s in 1:2) {
+    for (t in 1:(n.occasions-1)) {
+      b[s, t] <- c[s, t] / pi
+      B[s, t] <- c[s, t] * M
+    }
+  }
+  
+  N[1, 1] <- B[1, 1]
+  N[2, 1] <- B[2, 1]
+  
+  for (t in 2:(n.occasions - 1)) {
+    N[1, t] <- B[1, t] + phi * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
+    N[2, t] <- B[2, t] + phi * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
+  }
+  
+  # for(t in 1:(n.occasions-2)){
+  #   lambda[t] <- sum(N[1:2, t+1]) / sum(N[1:2, t]) # population growth rate
+  # } # t
+  
+  # Superpopulation
+  Nsuper <- sum(B[1:2, 1:(n.occasions - 1)])
+  
+}
