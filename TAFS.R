@@ -43,11 +43,14 @@ dim(y_marginal[[1]])  # marginalized dimensions 247 x 12
 
 #### JAGS prep =================================================================
 
-ni   <- 5000
-nt   <- 4
+ni   <- 25000
+nt   <- 3
 nb   <- ni %/% 2.5
 nc   <- 3
-na   <- ni %/% 3
+na   <- ni %/% 4
+
+((ni - nb) / nt) * nc
+
 bugs <- "two_states.jags"
 
 jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
@@ -61,7 +64,7 @@ jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
 params <- c("phi", "p", "psi", "N", "Nsuper", "b", "delta", "pi")
 
 
-# ART:  ~ 1 min
+# ART:  ~ 15 min
 (out <- jags(jags.data, NULL, params, bugs, nc, na, ni, nb, nt, parallel = T))
 traceplot(out, ask = F)
 
@@ -86,76 +89,54 @@ data.frame(
       labs(x = "Time", y = "N", title = "Abundance") +
       theme_bw()}
 
-# Superpopulation
-data.frame(x         = "",
-           true      = N,      # or should this be N, specified at top?
-           estimated = out$mean$Nsuper, 
-           lcl       = out$q2.5$Nsuper,
-           ucl       = out$q97.5$Nsuper) %>%
-  {ggplot(., aes(x = x)) +
-      geom_pointrange(aes(y = estimated, ymin = lcl, ymax = ucl),
-                      color = "tomato") + 
-      geom_point(aes(y = true), size = 2) +
-      scale_y_continuous(limits = c(0, pmax(.$true, .$ucl) * 1.1)) +
-      labs(x = "", y = "Superpopulation") +
-      theme_bw()}
 
 # Survival
-data.frame(state     = c("A", "B"),
-           true      = c(phi1, phi2),
+data.frame(state     = c("Idaho", "BC"),
            estimated = c(t(out$mean$phi)),
            lcl       = c(t(out$q2.5$phi)),
            ucl       = c(t(out$q97.5$phi))) %>%
   ggplot() +
   geom_pointrange(aes(x = state, y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") +
-  geom_point(aes(x = state, y = true), size = 2) +
   scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Time", y = "Phi") +
+  labs(x = "Location", y = "Phi") +
   theme_bw()
 
 # Detection probability
-data.frame(state     = c("1", "2"),
-           true      = c(p1, p2),
+data.frame(state     = c("ID", "BC"),
            estimated = c(t(out$mean$p)),
            lcl       = c(t(out$q2.5$p)),
            ucl       = c(t(out$q97.5$p))) %>%
   ggplot() +
   geom_pointrange(aes(x = state, y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") +
-  geom_point(aes(x = state, y = true), size = 2) +
   scale_y_continuous(limits = c(0, 1)) +
   labs(x = "State", y = "P", title = "Detection") +
   theme_bw()
 
 # Movement probabilities
-data.frame(transition = c("psi1", "psi2"),
-           true       = c(psi1, psi2),
+data.frame(transition = c("ID -> BC", "BC -> ID"),
            estimated  = out$mean$psi,
            lcl        = out$q2.5$psi,
            ucl        = out$q97.5$psi) %>%
   ggplot() +
   geom_pointrange(aes(x = transition, y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") +
-  geom_point(aes(x = transition, y = true)) +
   scale_y_continuous(limits = c(0, 1)) +
   labs(x = "Transition", y = "Psi", title = "Movement") + 
   theme_bw()
 
 
 # delta - Entry
-data.frame(state = rep(c("Doesn't Enter", "Enter 1", "Enter 2"), 
+data.frame(state = rep(c("Doesn't Enter", "Enter ID", "Enter BC"), 
                        each = n.occasions),
            time = rep(1:(n.occasions), times = n.states+1),
-           true = c((1 - colSums(b)), c(t(b))),
            estimated = c(1 - colSums(out$mean$b), t(out$mean$b)),
            lcl = c(1 - colSums(out$q2.5$b), c(t(out$q2.5$b))),
            ucl = c(1 - colSums(out$q97.5$b), c(t(out$q97.5$b)))) %>%
   ggplot(aes(x = time)) +
   geom_pointrange(aes(y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") +
-  geom_point(aes(y = true)) +
-  
   facet_wrap(~ state) +
   scale_y_continuous(limits = c(0, 1)) +
   labs(x = "Time", y = "b", title = "delta - Entry") + 
