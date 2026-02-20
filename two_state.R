@@ -8,19 +8,19 @@
 library(jagsUI)
 library(tidyverse)
 
-set.seed(42)
+# set.seed(42)
 
 nAug        <- 12        # data augmentation inflation factor
 
 n.states    <- 2         # A and B
-n.occasions <- 12
-N           <- 300       # initiate population
-phi1        <- 0.8       # survival in state 1
-phi2        <- 0.55
-p1          <- 0.6
-p2          <- 0.75
+n.occasions <- 15
+N           <- 250       # initiate population
+phi1        <- 0.7       # survival in state 1
+phi2        <- 0.4
+p1          <- 0.7
+p2          <- 0.6
 psi1        <- 0.5       # prob of moving A -> B
-psi2        <- 0.3       # prob of moving B -> A
+psi2        <- 0.2       # prob of moving B -> A
 
 # time/state specific entry probabilities
 b           <- matrix(c(0.5, rep(0.32, n.occasions-1),
@@ -66,26 +66,26 @@ js.simul <- function(phi1, phi2, p1, p2, psi1, psi2, N, n.occasions, n.states){
     
     if(ent.occ[i] == n.occasions) next
     
-    for(t in (ent.occ[i] + 1):n.occasions){
+    for(t in ent.occ[i]:(n.occasions-1)){
       # if in state "1"...
-      if(z[i,t-1] == 1){
-        z[i,t] <- sample(c(1, 2, 3), 1,
-                         prob = c(PHI[i, t-1, 1] * (1 - PSI[i, t-1, 1]),
-                                  PHI[i, t-1, 2] *      PSI[i, t-1, 2],
-                                  1 - PHI[i, t-1, 1]))
+      if(z[i,t] == 1){
+        z[i,t+1] <- sample(c(1, 2, 3), 1,
+                         prob = c(PHI[i, t, 1] * (1 - PSI[i, t, 1]),
+                                  PHI[i, t, 1] *      PSI[i, t, 1],
+                                  (1 - PHI[i, t, 1])))
       }
       
       # if in state "2" ...
-      else if(z[i,t-1] == 2){
-        z[i,t] <- sample(c(1, 2, 3), 1,
-                         prob = c(PHI[i, t-1, 2] * (1 - PSI[i, t-1, 2]),
-                                  PHI[i, t-1, 1] *      PSI[i, t-1, 1],
-                                  1 - PHI[i, t-1, 2]))
+      else if(z[i,t] == 2){
+        z[i,t+1] <- sample(c(1, 2, 3), 1,
+                         prob = c(PHI[i, t, 2] *      PSI[i, t, 2],
+                                  PHI[i, t, 2] * (1 - PSI[i, t, 2]),
+                                  (1 - PHI[i, t, 2])))
       }
       
       # if dead ...
-      else if(z[i,t-1] == 3){
-        z[i,t] <- 3
+      else if(z[i,t] == 3){
+        z[i,t+1] <- 3
       }
     }
   }
@@ -104,10 +104,10 @@ js.simul <- function(phi1, phi2, p1, p2, psi1, psi2, N, n.occasions, n.states){
   
   
   # Remove never-captured individuals
-  keep <- rowSums(y) > 0
-  
-  y <- y[keep, ]
-  z <- z[keep, ]
+  # keep <- rowSums(y) > 0
+  # 
+  # y <- y[keep, ]
+  # z <- z[keep, ]
   
   # True abundance
   N.A <- colSums(z == 1)
@@ -120,8 +120,7 @@ js.simul <- function(phi1, phi2, p1, p2, psi1, psi2, N, n.occasions, n.states){
     B       = B,
     N.A     = N.A,
     N.B     = N.B,
-    N.total = N.tot,
-    Nsuper  = dim(z)[1]
+    N.total = N.tot
   ))
 }
 
@@ -153,12 +152,12 @@ y_marginal <- pxda(y, nAug)
 
 #### JAGS prep =================================================================
 
-ni   <- 18000
+ni   <- 12000
 nt   <- 5
 nb   <- ni %/% 2.5
 nc   <- 3
 na   <- ni %/% 5
-bugs <- "two_states.txt"
+bugs <- "two_states.jags"
 
 jags.data <- list("n.occasions" = n.occasions,
                  "n.states"     = n.states,
@@ -191,11 +190,11 @@ data.frame(
                   color = "tomato") +
   geom_point(aes(y = true), size = 2) +
   facet_wrap(~ state) +
-  labs(x = "Time", y = "N") +
+  labs(x = "Time", y = "N", title = "Abundance") +
   theme_bw()
 
 # Superpopulation
-data.frame(x         = "Nsuper",
+data.frame(x         = "",
            true      = N,      # or should this be N, specified at top?
            estimated = out$mean$Nsuper, 
            lcl       = out$q2.5$Nsuper,
@@ -204,7 +203,7 @@ data.frame(x         = "Nsuper",
   geom_pointrange(aes(y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") + 
   geom_point(aes(y = true), size = 2) +
-  labs(x = "Parameter", y = "Superpopulation") +
+  labs(x = "", y = "Superpopulation") +
   theme_bw()
 
 # Survival
@@ -249,29 +248,16 @@ data.frame(transition = c("psi1", "psi2"),
   labs(x = "Transition", y = "Psi", title = "Movement") + 
   theme_bw()
 
-# Entry
-data.frame(state = rep(c("1", "2"), each = n.occasions-1),
-           time = rep(1:(n.occasions-1), times = n.states),
-           true = as.vector(t(b))[1:14],
-           estimated = as.vector(t(out$mean$b)),
-           lcl = as.vector(t(out$q2.5$b)),
-           ucl = as.vector(t(out$q97.5$b))) %>%
-  ggplot(aes(x = time)) +
-  geom_pointrange(aes(y = estimated, ymin = lcl, ymax = ucl),
-                  color = "tomato") +
-  geom_point(aes(y = true)) +
-  facet_wrap(~ state) +
-  scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "State", y = "b", title = "Entry") + 
-  theme_bw()
 
-
-# Entry
+# delta - Entry
 data.frame(state = rep(c("Doesn't Enter", "Enter 1", "Enter 2"), 
                        each = n.occasions-1),
            time = rep(1:(n.occasions-1), times = n.states+1),
            true = c((1 - colSums(b))[1:(n.occasions-1)], 
                     c(t(b[,-n.occasions]))),
+           delta = c(t(out$mean$delta)),
+           delta_lcl = c(t(out$q2.5$delta)),
+           delta_ucl = c(t(out$q97.5$delta)),
            estimated = c(1 - colSums(out$mean$b), t(out$mean$b)),
            lcl = c(1 - colSums(out$q2.5$b), c(t(out$q2.5$b))),
            ucl = c(1 - colSums(out$q97.5$b), c(t(out$q97.5$b)))) %>%
@@ -279,7 +265,9 @@ data.frame(state = rep(c("Doesn't Enter", "Enter 1", "Enter 2"),
   geom_pointrange(aes(y = estimated, ymin = lcl, ymax = ucl),
                   color = "tomato") +
   geom_point(aes(y = true)) +
+  geom_pointrange(aes(y = delta, ymin = delta_lcl, ymax = delta_ucl),
+                  color = "green") +
   facet_wrap(~ state) +
   scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "State", y = "b", title = "Entry") + 
+  labs(x = "Time", y = "b", title = "delta - Entry") + 
   theme_bw()
