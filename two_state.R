@@ -1,9 +1,9 @@
 #### two_state.R ===============================================================
-# 16 February 2026
+# 24 February 2026
 # Joshua Heishman (heishman.joshua@gmail.com)
-# Simulate a capture history mimicking Burbot capture history where individuals
-#   recruit into two states, either A or B, with transition between states once
-#   entered.
+# Simulate a capture history where individuals recruit into two 'alive' states,
+#   are detected imperfectly while in each 'alive' state and are free to
+#   transition between states until death.
 
 library(jagsUI)
 library(tidyverse)
@@ -12,15 +12,18 @@ library(tidyverse)
 
 nAug        <- 12        # data augmentation inflation factor
 
-n.states    <- 2         # A and B
+n.states    <- 2         # state 1 and state 2
 n.occasions <- 12
 N           <- 400       # initiate population
+
+# Simulating survival, detection and movement as equal in both states so it can
+#   be compared to the one-state model output
 phi1        <- 0.7       # survival in state 1
 phi2        <- 0.7
 p1          <- 0.55
 p2          <- 0.55
-psi1        <- 0.25       # prob of moving A -> B
-psi2        <- 0.25      # prob of moving B -> A
+psi1        <- 0.25      # prob of moving 1 -> 2
+psi2        <- 0.25      # prob of moving 2 -> 1
 
 # time/state specific entry probabilities
 b           <- matrix(c(0.5, rep(0.32, n.occasions-1),
@@ -290,7 +293,5 @@ data.frame(state = rep(c("Two State: No Enter", "Two State: Enter 1", "Two State
   facet_wrap(~ state) +
   scale_x_continuous(breaks = 1:n.occasions) +
   scale_y_continuous(limits = c(0, 1)) +
-  labs(x = "Time", y = "b", title = "delta - Entry") + 
+  labs(x = "Time", y = "b") + 
   theme_bw()
-
-# Entry 1-state model
