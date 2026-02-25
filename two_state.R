@@ -13,7 +13,7 @@ library(tidyverse)
 nAug        <- 12        # data augmentation inflation factor
 
 n.states    <- 2         # state 1 and state 2
-n.occasions <- 12
+n.occasions <- 8
 N           <- 400       # initiate population
 
 # Simulating survival, detection and movement as equal in both states so it can
