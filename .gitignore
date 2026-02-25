@@ -1,0 +1,8 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.pdf
+*.RData
+.Rhistory-t14-safeBackup-0001
+output
