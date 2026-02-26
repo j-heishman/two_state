@@ -3,7 +3,7 @@ model{
   # Priors 
   
   for (s in 1:n.states) {
-    p[s] ~ dbeta(1, 1)
+    p[s]   ~ dbeta(1, 1)
     psi[s] ~ dbeta(1, 1)   # psi[1] = 1->2; psi[2] = 2->1
     phi[s] ~ dbeta(1, 1)
   }
@@ -14,7 +14,7 @@ model{
   }
   
   for (t in 1:(n.occasions-1)){
-    delta[1:3, t] ~ ddirch(alpha[1:3]) # 1 = no enter, 2 = enter A, 3 = enter B
+    gamma[1:3, t] ~ ddirch(alpha[1:3]) # 1 = no enter, 2 = enter A, 3 = enter B
   }
   
   for (t in 1:(n.occasions-1)){
@@ -28,9 +28,9 @@ model{
     #--------------------------------------------------------      
    
     # From not-yet-entered
-    omega[1,1,t] <- delta[1, t]             # stay not-entered
-    omega[1,2,t] <- delta[2, t]             # enter A
-    omega[1,3,t] <- delta[3, t]             # enter B
+    omega[1,1,t] <- gamma[1, t]             # stay not-entered
+    omega[1,2,t] <- gamma[2, t]             # enter A
+    omega[1,3,t] <- gamma[3, t]             # enter B
     omega[1,4,t] <- 0
     
     # from state 2 = alive A
@@ -97,28 +97,23 @@ model{
   
   # Derived quantities
   
-  # total entry probability at time t (both states)
-  for (t in 1:(n.occasions - 1)) {
-    gamma[t] <- delta[2, t] + delta[3, t]
-  }
-  
   # probability of not entering before t
   qgamma[1] <- 1
   for(t in 2:(n.occasions-1)) {
-    qgamma[t] <- prod(delta[1, 1:(t-1)])
+    qgamma[t] <- prod(gamma[1, 1:(t-1)])
   }
   
   # c is unconditional prob of entering state s at time t
   for (s in 1:2) {
     for (t in 1:(n.occasions-1)) {
-      c[s, t] <- delta[s + 1, t] * qgamma[t]
+      c[s, t] <- gamma[s + 1, t] * qgamma[t]
     }
   }
   
   # inclusion probability (probability of ever entering from augmented pop, <1)
   pi <- sum(c[1:2, 1:(n.occasions-1)])
   
-  # unconditional entry 
+  # unconditional entry
   for (s in 1:2) {
     for (t in 1:(n.occasions-1)) {
       b[s, t] <- c[s, t] / pi

@@ -6,7 +6,7 @@
 
 library(tidyverse)
 
-nsim <- 50
+nsim <- 30
 conv_threshold <- 1.1
 
 phis      <- list()
@@ -186,18 +186,18 @@ Nsup_df %>%
   labs(y = "Bias (Nsuper)")
 
 # Difference between models (total abundance)
-Ntot_diff %>%
-  ggplot(aes(x = time, y = mean_diff)) +
-  geom_line() +
+Ntot_df %>% mutate(diff = two - one) %>%
+  ggplot(aes(x = time, y = diff, group = time)) +
+  geom_boxplot() +
   geom_hline(yintercept = 0, linetype = 2) +
   theme_bw() +
   labs(y = "Mean(two - one)", x = "Time")
 
 # State-specific abundance bias
 Nstate_bias %>%
-  ggplot(aes(x = time, y = bias, group = sim)) +
-  geom_line(alpha = 0.3) +
-  stat_summary(fun = mean, geom = "line", linewidth = 1.2) +
+  ggplot(aes(x = time, y = bias, group = time)) +
+  geom_boxplot(alpha = 0.3) +
+  # stat_summary(fun = mean, geom = "line", linewidth = 1.2) +
   geom_hline(yintercept = 0, linetype = 2) +
   facet_wrap(~ state) +
   theme_bw() +
