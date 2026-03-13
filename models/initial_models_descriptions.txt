@@ -1,0 +1,17 @@
+#### PHI
+A. Age-agnostic, time-constant, no DD
+B. Age-agnostic, logit-linear DD with common slope from total abundance
+C. Age-agnostic, logit-linear DD with location-specific effect for each survival 
+
+#### P
+A. constant detectability
+B. age agnostic, logit-linear model with effort (~2 params)
+
+
+#### GAMMA
+A. time-specific entry, constant across locations
+B. time-agnostic entry, unique to locations (~12 ages = 12 params)
+
+#### PSI
+A. time-agnostic, direction-specific movements
+B. variant direction specific movements during summer, constant-but-direction-specific movements during winter

@@ -145,8 +145,7 @@ jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
                  "FR"           = y_marginal[[2]],         # freq of each ch
                  "M"            = sum(y_marginal[[2]]),    # observed + augmented
                  "fr"           = y_marginal[[2]],         # also freq of each ch
-                 "ys"           = y_marginal[[1]],         # unique capture histories
-                 "alpha"        = c(1:3))
+                 "ys"           = y_marginal[[1]])         # unique capture histories
 
 params <- c("phi", "p", "psi", "N", "Nsuper", "b", "pi", "N_both")
 

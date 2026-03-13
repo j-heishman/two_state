@@ -6,7 +6,7 @@
 
 library(tidyverse)
 
-nsim <- 30
+nsim <- 200
 conv_threshold <- 1.1
 
 phis      <- list()
@@ -18,7 +18,7 @@ Nstates   <- list()
 
 keep_sim <- logical(nsim)
 
-for (s in 1:nsim) {
+for (s in 77:nsim) {
   
   cat("Simulation", s, "of", nsim, "\n")
   
@@ -186,12 +186,13 @@ Nsup_df %>%
   labs(y = "Bias (Nsuper)")
 
 # Difference between models (total abundance)
-Ntot_df %>% mutate(diff = two - one) %>%
-  ggplot(aes(x = time, y = diff, group = time)) +
-  geom_boxplot() +
+Ntot_df %>% mutate(diff2 = two - true, diff1 = one - true) %>%
+  ggplot(aes(group = time)) +
+  geom_boxplot(aes(x = time + 0.1, y = diff2), alpha = 0.2, fill = "blue", notch = T) +     # compare to diff1
+  geom_boxplot(aes(x = time - 0.1, y = diff1), alpha = 0.2, fill = "red", notch = T) +
   geom_hline(yintercept = 0, linetype = 2) +
   theme_bw() +
-  labs(y = "Mean(two - one)", x = "Time")
+  labs(y = "Bias: (N)", x = "Time")
 
 # State-specific abundance bias
 Nstate_bias %>%
@@ -203,3 +204,5 @@ Nstate_bias %>%
   theme_bw() +
   labs(y = "Bias: N_hat - N_true",
        title = "Two-State Model: State-Specific Abundance Bias")
+
+save.image("sims_out.RData")
