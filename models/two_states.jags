@@ -91,6 +91,8 @@ model{
       zeta[i,t,4] <- inprod(zeta[i,(t-1),1:4], omega[1:4,4,(t-1)] * rho[4,ys[i,t],(t-1)])
     } # t
     lik[i] <- sum(zeta[i,(n.occasions),1:4])
+    loglik[i] <- log(lik[i])
+    
     fr[i] ~ dbin(lik[i], FR[i])
   } # i
   

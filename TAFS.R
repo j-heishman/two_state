@@ -5,8 +5,9 @@
 #   recruit into two states, either A or B, with transition between states once
 #   entered.
 
-library(jagsUI)
+library(jagsUI)      # mcmc
 library(tidyverse)
+library(loo)         # model selection
 
 # set.seed(42)
 
@@ -28,8 +29,6 @@ collapse.ch <- function(ch){
   return(list(ch.sum.out, fr.out))
 }
 
-
-
 # Data augmentation
 pxda <- function(y, nAug) {
   y      <- collapse.ch(y)
@@ -49,7 +48,7 @@ dim(y_marginal[[1]])  # marginalized dimensions 247 x 12
 
 #### JAGS prep =================================================================
 
-ni   <- 20000
+ni   <- 200
 nt   <- 3
 nb   <- ni %/% 2.5
 nc   <- 3
@@ -57,7 +56,7 @@ na   <- ni %/% 4
 
 ((ni - nb) / nt) * nc
 
-bugs <- "two_states.jags"
+bugs <- "models/two_states.jags"
 
 jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
                   "n.states"     = n.states,
@@ -67,12 +66,17 @@ jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
                   "fr"           = y_marginal[[2]],         # also freq of each ch
                   "ys"           = y_marginal[[1]])         # unique capture histories
 
-params <- c("phi", "p", "psi", "N", "Nsuper", "b", "delta", "pi")
+params <- c("phi", "p", "psi", "N", "Nsuper", "b", "delta", "pi", "loglik")
 
 
 # ART:  ~ 15 min
 (out <- jags(jags.data, NULL, params, bugs, nc, na, ni, nb, nt, parallel = T))
 traceplot(out, ask = F)
+
+
+loglik <- as.matrix(out$samples[, grep("^loglik\\[", colnames(as.matrix(out$samples)))])
+
+loo_out <- waic(loglik)
 
 #### Simulated vs Estimated ====================================================
 
