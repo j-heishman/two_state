@@ -9,18 +9,17 @@ stan.data <- list(
   FR          = y_marginal[[2]],
   M           = sum(y_marginal[[2]]),
   ys          = y_marginal[[1]]
-  # n.states and fr dropped -- n_states is hardcoded in Stan (4),
-  # fr is not needed as a separate data input
+  # n_states is hardcoded in Stan (4),
 )
 
 mod <- cmdstan_model("models/two_states.stan")
 
 fit <- mod$sample(
   data            = stan.data,
-  chains          = nc,       # 3
+  chains          = nc,
   parallel_chains = nc,
-  iter_warmup     = nb,       # 80
-  iter_sampling   = ni,  # 120
+  iter_warmup     = nb,
+  iter_sampling   = ni,
   refresh         = 100,
 )
 
