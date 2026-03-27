@@ -1,0 +1,482 @@
+model {
+
+  #--------------------------------------------------------
+  # States (s):
+  #   1  = not yet entered (NYE)
+  #   2  = alive, age 2, ID
+  #   3  = alive, age 2, BC
+  #   4  = alive, age 3, ID
+  #   5  = alive, age 3, BC
+  #   6  = alive, age 4, ID
+  #   7  = alive, age 4, BC
+  #   8  = alive, age 5, ID
+  #   9  = alive, age 5, BC
+  #   10 = alive, age 6, ID
+  #   11 = alive, age 6, BC
+  #   12 = dead
+  #
+  # Observations (O):
+  #   1  = captured, age 2, ID
+  #   2  = captured, age 2, BC
+  #   3  = captured, age 3, ID
+  #   4  = captured, age 3, BC
+  #   5  = captured, age 4, ID
+  #   6  = captured, age 4, BC
+  #   7  = captured, age 5, ID
+  #   8  = captured, age 5, BC
+  #   9  = captured, age 6, ID
+  #   10 = captured, age 6, BC
+  #   11 = not captured
+  #--------------------------------------------------------
+
+  # Priors
+  #for (a in 1:n.ages) {
+  #  phi[a] ~ dbeta(1, 1)
+  #}
+
+  for (j in 1:n.locations) {
+    phi[j] ~ dbeta(1, 1)
+    p[j]   ~ dbeta(1, 1)
+    psi[j] ~ dbeta(1, 1)
+  }
+
+  alpha[1] <- 50
+  for (k in 2:(n.states - 1)) {
+    alpha[k] <- 1
+  }
+
+  for (t in 1:(n.occasions - 1)) {
+    gamma[1:11, t] ~ ddirch(alpha[1:11])
+  }
+
+  for (t in 1:(n.occasions - 1)) {
+
+    #------------------------------------------------------------
+    # omega[from, to, t]
+    #------------------------------------------------------------
+
+    # From state 1 (NYE)
+    omega[1,  1, t] <- gamma[ 1, t]
+    omega[1,  2, t] <- gamma[ 2, t]
+    omega[1,  3, t] <- gamma[ 3, t]
+    omega[1,  4, t] <- gamma[ 4, t]
+    omega[1,  5, t] <- gamma[ 5, t]
+    omega[1,  6, t] <- gamma[ 6, t]
+    omega[1,  7, t] <- gamma[ 7, t]
+    omega[1,  8, t] <- gamma[ 8, t]
+    omega[1,  9, t] <- gamma[ 9, t]
+    omega[1, 10, t] <- gamma[10, t]
+    omega[1, 11, t] <- gamma[11, t]
+    omega[1, 12, t] <- 0
+
+    # From state 2 (age 2, ID)
+    omega[2,  1, t] <- 0
+    omega[2,  2, t] <- 0
+    omega[2,  3, t] <- 0
+    omega[2,  4, t] <- phi[1] * (1 - psi[1])
+    omega[2,  5, t] <- phi[1] * psi[1]
+    omega[2,  6, t] <- 0
+    omega[2,  7, t] <- 0
+    omega[2,  8, t] <- 0
+    omega[2,  9, t] <- 0
+    omega[2, 10, t] <- 0
+    omega[2, 11, t] <- 0
+    omega[2, 12, t] <- 1 - phi[1]
+
+    # From state 3 (age 2, BC)
+    omega[3,  1, t] <- 0
+    omega[3,  2, t] <- 0
+    omega[3,  3, t] <- 0
+    omega[3,  4, t] <- phi[2] * psi[2]
+    omega[3,  5, t] <- phi[2] * (1 - psi[2])
+    omega[3,  6, t] <- 0
+    omega[3,  7, t] <- 0
+    omega[3,  8, t] <- 0
+    omega[3,  9, t] <- 0
+    omega[3, 10, t] <- 0
+    omega[3, 11, t] <- 0
+    omega[3, 12, t] <- 1 - phi[2]
+
+    # From state 4 (age 3, ID)
+    omega[4,  1, t] <- 0
+    omega[4,  2, t] <- 0
+    omega[4,  3, t] <- 0
+    omega[4,  4, t] <- 0
+    omega[4,  5, t] <- 0
+    omega[4,  6, t] <- phi[1] * (1 - psi[1])
+    omega[4,  7, t] <- phi[1] * psi[1]
+    omega[4,  8, t] <- 0
+    omega[4,  9, t] <- 0
+    omega[4, 10, t] <- 0
+    omega[4, 11, t] <- 0
+    omega[4, 12, t] <- 1 - phi[1]
+
+    # From state 5 (age 3, BC)
+    omega[5,  1, t] <- 0
+    omega[5,  2, t] <- 0
+    omega[5,  3, t] <- 0
+    omega[5,  4, t] <- 0
+    omega[5,  5, t] <- 0
+    omega[5,  6, t] <- phi[2] * psi[2]
+    omega[5,  7, t] <- phi[2] * (1 - psi[2])
+    omega[5,  8, t] <- 0
+    omega[5,  9, t] <- 0
+    omega[5, 10, t] <- 0
+    omega[5, 11, t] <- 0
+    omega[5, 12, t] <- 1 - phi[2]
+
+    # From state 6 (age 4, ID)
+    omega[6,  1, t] <- 0
+    omega[6,  2, t] <- 0
+    omega[6,  3, t] <- 0
+    omega[6,  4, t] <- 0
+    omega[6,  5, t] <- 0
+    omega[6,  6, t] <- 0
+    omega[6,  7, t] <- 0
+    omega[6,  8, t] <- phi[1] * (1 - psi[1])
+    omega[6,  9, t] <- phi[1] * psi[1]
+    omega[6, 10, t] <- 0
+    omega[6, 11, t] <- 0
+    omega[6, 12, t] <- 1 - phi[1]
+
+    # From state 7 (age 4, BC)
+    omega[7,  1, t] <- 0
+    omega[7,  2, t] <- 0
+    omega[7,  3, t] <- 0
+    omega[7,  4, t] <- 0
+    omega[7,  5, t] <- 0
+    omega[7,  6, t] <- 0
+    omega[7,  7, t] <- 0
+    omega[7,  8, t] <- phi[2] * psi[2]
+    omega[7,  9, t] <- phi[2] * (1 - psi[2])
+    omega[7, 10, t] <- 0
+    omega[7, 11, t] <- 0
+    omega[7, 12, t] <- 1 - phi[2]
+
+    # From state 8 (age 5, ID)
+    omega[8,  1, t] <- 0
+    omega[8,  2, t] <- 0
+    omega[8,  3, t] <- 0
+    omega[8,  4, t] <- 0
+    omega[8,  5, t] <- 0
+    omega[8,  6, t] <- 0
+    omega[8,  7, t] <- 0
+    omega[8,  8, t] <- 0
+    omega[8,  9, t] <- 0
+    omega[8, 10, t] <- phi[1] * (1 - psi[1])
+    omega[8, 11, t] <- phi[1] * psi[1]
+    omega[8, 12, t] <- 1 - phi[1]
+
+    # From state 9 (age 5, BC)
+    omega[9,  1, t] <- 0
+    omega[9,  2, t] <- 0
+    omega[9,  3, t] <- 0
+    omega[9,  4, t] <- 0
+    omega[9,  5, t] <- 0
+    omega[9,  6, t] <- 0
+    omega[9,  7, t] <- 0
+    omega[9,  8, t] <- 0
+    omega[9,  9, t] <- 0
+    omega[9, 10, t] <- phi[2] * psi[2]
+    omega[9, 11, t] <- phi[2] * (1 - psi[2])
+    omega[9, 12, t] <- 1 - phi[2]
+
+    # From state 10 (age 6, ID) — max age, but movement still happens
+    omega[10,  1, t] <- 0
+    omega[10,  2, t] <- 0
+    omega[10,  3, t] <- 0
+    omega[10,  4, t] <- 0
+    omega[10,  5, t] <- 0
+    omega[10,  6, t] <- 0
+    omega[10,  7, t] <- 0
+    omega[10,  8, t] <- 0
+    omega[10,  9, t] <- 0
+    omega[10, 10, t] <- phi[1] * (1 - psi[1])
+    omega[10, 11, t] <- phi[1] * (psi[1])
+    omega[10, 12, t] <- 1 - phi[1]
+
+    # From state 11 (age 6, BC) — max age, but movement still happens
+    omega[11,  1, t] <- 0
+    omega[11,  2, t] <- 0
+    omega[11,  3, t] <- 0
+    omega[11,  4, t] <- 0
+    omega[11,  5, t] <- 0
+    omega[11,  6, t] <- 0
+    omega[11,  7, t] <- 0
+    omega[11,  8, t] <- 0
+    omega[11,  9, t] <- 0
+    omega[11, 10, t] <- phi[2] * psi[2]
+    omega[11, 11, t] <- phi[2] * (1 - psi[2])
+    omega[11, 12, t] <- 1 - phi[2]
+
+    # From state 12 (dead) — absorbing
+    omega[12,  1, t] <- 0
+    omega[12,  2, t] <- 0
+    omega[12,  3, t] <- 0
+    omega[12,  4, t] <- 0
+    omega[12,  5, t] <- 0
+    omega[12,  6, t] <- 0
+    omega[12,  7, t] <- 0
+    omega[12,  8, t] <- 0
+    omega[12,  9, t] <- 0
+    omega[12, 10, t] <- 0
+    omega[12, 11, t] <- 0
+    omega[12, 12, t] <- 1
+
+    #------------------------------------------------------------
+    # rho[state, observation, t]
+    # obs: 1=ID age2, 2=BC age2, ..., 9=ID age6, 10=BC age6, 11=not captured
+    #------------------------------------------------------------
+
+    # State 1: NYE — never observed
+    rho[1,  1, t] <- 0
+    rho[1,  2, t] <- 0
+    rho[1,  3, t] <- 0
+    rho[1,  4, t] <- 0
+    rho[1,  5, t] <- 0
+    rho[1,  6, t] <- 0
+    rho[1,  7, t] <- 0
+    rho[1,  8, t] <- 0
+    rho[1,  9, t] <- 0
+    rho[1, 10, t] <- 0
+    rho[1, 11, t] <- 1
+
+    # State 2: age 2, ID
+    rho[2,  1, t] <- p[1]
+    rho[2,  2, t] <- 0
+    rho[2,  3, t] <- 0
+    rho[2,  4, t] <- 0
+    rho[2,  5, t] <- 0
+    rho[2,  6, t] <- 0
+    rho[2,  7, t] <- 0
+    rho[2,  8, t] <- 0
+    rho[2,  9, t] <- 0
+    rho[2, 10, t] <- 0
+    rho[2, 11, t] <- 1 - p[1]
+
+    # State 3: age 2, BC
+    rho[3,  1, t] <- 0
+    rho[3,  2, t] <- p[2]
+    rho[3,  3, t] <- 0
+    rho[3,  4, t] <- 0
+    rho[3,  5, t] <- 0
+    rho[3,  6, t] <- 0
+    rho[3,  7, t] <- 0
+    rho[3,  8, t] <- 0
+    rho[3,  9, t] <- 0
+    rho[3, 10, t] <- 0
+    rho[3, 11, t] <- 1 - p[2]
+
+    # State 4: age 3, ID
+    rho[4,  1, t] <- 0
+    rho[4,  2, t] <- 0
+    rho[4,  3, t] <- p[1]
+    rho[4,  4, t] <- 0
+    rho[4,  5, t] <- 0
+    rho[4,  6, t] <- 0
+    rho[4,  7, t] <- 0
+    rho[4,  8, t] <- 0
+    rho[4,  9, t] <- 0
+    rho[4, 10, t] <- 0
+    rho[4, 11, t] <- 1 - p[1]
+
+    # State 5: age 3, BC
+    rho[5,  1, t] <- 0
+    rho[5,  2, t] <- 0
+    rho[5,  3, t] <- 0
+    rho[5,  4, t] <- p[2]
+    rho[5,  5, t] <- 0
+    rho[5,  6, t] <- 0
+    rho[5,  7, t] <- 0
+    rho[5,  8, t] <- 0
+    rho[5,  9, t] <- 0
+    rho[5, 10, t] <- 0
+    rho[5, 11, t] <- 1 - p[2]
+
+    # State 6: age 4, ID
+    rho[6,  1, t] <- 0
+    rho[6,  2, t] <- 0
+    rho[6,  3, t] <- 0
+    rho[6,  4, t] <- 0
+    rho[6,  5, t] <- p[1]
+    rho[6,  6, t] <- 0
+    rho[6,  7, t] <- 0
+    rho[6,  8, t] <- 0
+    rho[6,  9, t] <- 0
+    rho[6, 10, t] <- 0
+    rho[6, 11, t] <- 1 - p[1]
+
+    # State 7: age 4, BC
+    rho[7,  1, t] <- 0
+    rho[7,  2, t] <- 0
+    rho[7,  3, t] <- 0
+    rho[7,  4, t] <- 0
+    rho[7,  5, t] <- 0
+    rho[7,  6, t] <- p[2]
+    rho[7,  7, t] <- 0
+    rho[7,  8, t] <- 0
+    rho[7,  9, t] <- 0
+    rho[7, 10, t] <- 0
+    rho[7, 11, t] <- 1 - p[2]
+
+    # State 8: age 5, ID
+    rho[8,  1, t] <- 0
+    rho[8,  2, t] <- 0
+    rho[8,  3, t] <- 0
+    rho[8,  4, t] <- 0
+    rho[8,  5, t] <- 0
+    rho[8,  6, t] <- 0
+    rho[8,  7, t] <- p[1]
+    rho[8,  8, t] <- 0
+    rho[8,  9, t] <- 0
+    rho[8, 10, t] <- 0
+    rho[8, 11, t] <- 1 - p[1]
+
+    # State 9: age 5, BC
+    rho[9,  1, t] <- 0
+    rho[9,  2, t] <- 0
+    rho[9,  3, t] <- 0
+    rho[9,  4, t] <- 0
+    rho[9,  5, t] <- 0
+    rho[9,  6, t] <- 0
+    rho[9,  7, t] <- 0
+    rho[9,  8, t] <- p[2]
+    rho[9,  9, t] <- 0
+    rho[9, 10, t] <- 0
+    rho[9, 11, t] <- 1 - p[2]
+
+    # State 10: age 6, ID
+    rho[10,  1, t] <- 0
+    rho[10,  2, t] <- 0
+    rho[10,  3, t] <- 0
+    rho[10,  4, t] <- 0
+    rho[10,  5, t] <- 0
+    rho[10,  6, t] <- 0
+    rho[10,  7, t] <- 0
+    rho[10,  8, t] <- 0
+    rho[10,  9, t] <- p[1]
+    rho[10, 10, t] <- 0
+    rho[10, 11, t] <- 1 - p[1]
+
+    # State 11: age 6, BC
+    rho[11,  1, t] <- 0
+    rho[11,  2, t] <- 0
+    rho[11,  3, t] <- 0
+    rho[11,  4, t] <- 0
+    rho[11,  5, t] <- 0
+    rho[11,  6, t] <- 0
+    rho[11,  7, t] <- 0
+    rho[11,  8, t] <- 0
+    rho[11,  9, t] <- 0
+    rho[11, 10, t] <- p[2]
+    rho[11, 11, t] <- 1 - p[2]
+
+    # State 12: dead
+    rho[12,  1, t] <- 0
+    rho[12,  2, t] <- 0
+    rho[12,  3, t] <- 0
+    rho[12,  4, t] <- 0
+    rho[12,  5, t] <- 0
+    rho[12,  6, t] <- 0
+    rho[12,  7, t] <- 0
+    rho[12,  8, t] <- 0
+    rho[12,  9, t] <- 0
+    rho[12, 10, t] <- 0
+    rho[12, 11, t] <- 1
+
+  } #t
+
+  # Likelihood
+  for (i in 1:MS) {
+    zeta[i, 1,  1] <- 1
+    zeta[i, 1,  2] <- 0
+    zeta[i, 1,  3] <- 0
+    zeta[i, 1,  4] <- 0
+    zeta[i, 1,  5] <- 0
+    zeta[i, 1,  6] <- 0
+    zeta[i, 1,  7] <- 0
+    zeta[i, 1,  8] <- 0
+    zeta[i, 1,  9] <- 0
+    zeta[i, 1, 10] <- 0
+    zeta[i, 1, 11] <- 0
+    zeta[i, 1, 12] <- 0
+
+    for (t in 2:n.occasions) {
+      zeta[i, t,  1] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  1,(t-1)] * rho[ 1,ys[i,t],(t-1)])
+      zeta[i, t,  2] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  2,(t-1)] * rho[ 2,ys[i,t],(t-1)])
+      zeta[i, t,  3] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  3,(t-1)] * rho[ 3,ys[i,t],(t-1)])
+      zeta[i, t,  4] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  4,(t-1)] * rho[ 4,ys[i,t],(t-1)])
+      zeta[i, t,  5] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  5,(t-1)] * rho[ 5,ys[i,t],(t-1)])
+      zeta[i, t,  6] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  6,(t-1)] * rho[ 6,ys[i,t],(t-1)])
+      zeta[i, t,  7] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  7,(t-1)] * rho[ 7,ys[i,t],(t-1)])
+      zeta[i, t,  8] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  8,(t-1)] * rho[ 8,ys[i,t],(t-1)])
+      zeta[i, t,  9] <- inprod(zeta[i,(t-1),1:12], omega[1:12,  9,(t-1)] * rho[ 9,ys[i,t],(t-1)])
+      zeta[i, t, 10] <- inprod(zeta[i,(t-1),1:12], omega[1:12, 10,(t-1)] * rho[10,ys[i,t],(t-1)])
+      zeta[i, t, 11] <- inprod(zeta[i,(t-1),1:12], omega[1:12, 11,(t-1)] * rho[11,ys[i,t],(t-1)])
+      zeta[i, t, 12] <- inprod(zeta[i,(t-1),1:12], omega[1:12, 12,(t-1)] * rho[12,ys[i,t],(t-1)])
+    } #t
+
+    fr[i] ~ dbin(lik[i], FR[i])
+
+    lik[i]    <- sum(zeta[i, n.occasions, 1:n.states])
+    loglik[i] <- log(lik[i])
+
+  } #i
+
+  # Derived quantities
+  qgamma[1] <- 1
+  for (t in 2:(n.occasions - 1)) {
+    qgamma[t] <- prod(gamma[1, 1:(t-1)])
+  }
+
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {
+      for (t in 1:(n.occasions - 1)) {
+        c[loc, a, t] <- gamma[((a-1) * 2 + loc + 1), t] * qgamma[t]
+      }
+    }
+  }
+
+  pi <- sum(c[1:n.locations, 1:n.ages, 1:(n.occasions - 1)])
+
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {
+      for (t in 1:(n.occasions - 1)) {
+        b[loc, a, t] <- c[loc, a, t] / pi
+        B[loc, a, t] <- c[loc, a, t] * M
+      }
+    }
+  }
+
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {
+      N[loc, a, 1] <- B[loc, a, 1]
+    }
+  }
+
+  for (t in 2:(n.occasions - 1)) {
+    for (loc in 1:n.locations) {
+      N[loc, 1, t] <- B[loc, 1, t]
+    }
+    for (a in 2:n.ages) {
+      N[1, a, t] <- B[1, a, t] + (N[1, a-1, t-1] * (1 - psi[1]) + N[2, a-1, t-1] * psi[2]) * phi[1]
+      N[2, a, t] <- B[2, a, t] + (N[2, a-1, t-1] * (1 - psi[2]) + N[1, a-1, t-1] * psi[1]) * phi[2]
+    }
+  }
+
+  for (t in 1:(n.occasions - 1)) {
+    for (a in 1:n.ages) {
+      N_age[a, t] <- N[1, a, t] + N[2, a, t]
+    }
+    N_ID[t]    <- sum(N[1, 1:n.ages, t])
+    N_BC[t]    <- sum(N[2, 1:n.ages, t])
+    N_total[t] <- sum(N[1:2, 1:n.ages, t])
+  }
+
+  for (t in 1:(n.occasions - 2)) {
+    lambda_total[t] <- N_total[t+1] / N_total[t]
+    lambda_ID[t]    <- N_ID[t+1]    / N_ID[t]
+    lambda_BC[t]    <- N_BC[t+1]    / N_BC[t]
+  }
+
+}
