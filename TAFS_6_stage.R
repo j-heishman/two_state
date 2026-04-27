@@ -1,4 +1,4 @@
-#### TAFS_6_stage.R ====================================================================
+#### TAFS_6_stage.R ============================================================
 # 22 March 2026
 # Joshua Heishman (heishman.joshua@gmail.com)
 # Burbot marginalized model with 5 ages and 2 locations defining 10 states
@@ -7,9 +7,17 @@ library(jagsUI)      # mcmc
 library(tidyverse)
 library(loo)         # model selection
 
-# set.seed(42)
+### Model settings =============================================================
+nAug  <- 200        # data augmentation inflation factor
 
-nAug        <- 4000        # data augmentation inflation factor
+ni    <- 20000
+nt    <- 4
+nb    <- ni %/% 3
+nc    <- 4
+na    <- ni %/% 4
+
+# ((ni - nb) / nt) * nc
+
 
 source("age_ch.R")
 
@@ -47,17 +55,9 @@ dim(y_marginal[[1]])  # marginalized dimensions 459 x 14
 
 #### JAGS prep =================================================================
 
-ni   <- 200
-nt   <- 1
-nb   <- ni %/% 3
-nc   <- 3
-na   <- ni %/% 4
-
-((ni - nb) / nt) * nc
-
 bugs <- "models/six_stage.jags"
 
-jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
+jags.data <- list("n.occasions"  = dim(y_marginal[[1]])[2],
                   "MS"           = dim(y_marginal[[1]])[1], # number unique chs
                   "FR"           = y_marginal[[2]],         # freq of each ch
                   "M"            = sum(y_marginal[[2]]),    # observed + augmented
@@ -65,9 +65,9 @@ jags.data <- list("n.occasions" = dim(y_marginal[[1]])[2],
                   "ys"           = y_marginal[[1]],         # unique capture histories
                   "n.ages"       = length(2:6),
                   "n.locations"  = 2,
-                  "n.states"     = 2 * 6)
+                  "n.states"     = 12)
 
-params <- c("pi", "gamma", "phi", "p", "psi", "N", "N_ID", "N_BC", "N_total", "loglik")
+params <- c("pi", "phi", "p", "psi", "B", "N", "N_ID", "N_BC", "N_total", "loglik")
 
 
 # ART:  ~ 10 hr
@@ -76,7 +76,7 @@ print(Sys.time())
 
 (out <- jags(jags.data, NULL, params, bugs, nc, na, ni, nb, nt, 
              parallel = T))
-beep(8)
+
 # traceplot(out, ask = F)
 
 
@@ -89,18 +89,18 @@ loo_out <- waic(loglik)
 
 options(width = 120, max.print = 1E5)
 
-# save("out", file = paste0("output/", "TAFS_age", format(Sys.time(), format = "_%m%d%H%M"), ".RData"))
-# 
-# pdf(paste0("output/", "TAFS_age", format(Sys.time(), format = "_%m%d%H%M"), ".pdf"))
-# traceplot(out, ask = F)
-# dev.off()
-# 
-# sink(paste0("output/", "TAGS_age", format(Sys.time(), format = "_%m%d%H%M"), ".txt"))
-# print(paste0("Model ID: ", "TAFS_age"))
-# cat(paste0("WAIC:\t", round(loo_out$waic, 2),
-#            "\nSE:\t", round(loo_out$se_waic, 2),
-#            "\np_WAIC:\t ", round(loo_out$p_waic, 2)))
-# cat(paste0("\nMax Rhat: ", round(max(unlist(out$Rhat), na.rm = T), 3)))
-# cat("\n# # # # # # # # # # # # # # # # # # # # # # # #\n # # # # # # # # # # # # # # # # # # # # # # # \n\n\n")
-# print(out, digits = 3)
-# sink()
+save("out", file = paste0("output/", "TAFS_age", format(Sys.time(), format = "_%m%d%H%M"), ".RData"))
+
+pdf(paste0("output/", "TAFS_age", format(Sys.time(), format = "_%m%d%H%M"), ".pdf"))
+traceplot(out, ask = F)
+dev.off()
+
+sink(paste0("output/", "TAGS_age", format(Sys.time(), format = "_%m%d%H%M"), ".txt"))
+print(paste0("Model ID: ", "TAFS_age"))
+cat(paste0("WAIC:\t", round(loo_out$waic, 2),
+           "\nSE:\t", round(loo_out$se_waic, 2),
+           "\np_WAIC:\t ", round(loo_out$p_waic, 2)))
+cat(paste0("\nMax Rhat: ", round(max(unlist(out$Rhat), na.rm = T), 3)))
+cat("\n# # # # # # # # # # # # # # # # # # # # # # # #\n # # # # # # # # # # # # # # # # # # # # # # # \n\n\n")
+print(out, digits = 3)
+sink()

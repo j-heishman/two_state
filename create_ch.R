@@ -33,7 +33,6 @@ y <- inner_join(tblBBEncounter %>%
 y %<>% filter(RiverKm >= 122 & RiverKm < 400) %>%
   mutate(IDFG = ifelse(RiverKm >= 169, 1, 2))    # 1 = Idaho, 2 = Canada
 
-
 # Create field "SampleYear" which will indicate the year in which each encounter
 #   is considered against for capture histories.  SampleYears are now defined 
 #   to run from 1 August - 31 July to bookmark sampling efforts. 
@@ -47,7 +46,7 @@ y %<>%
       SampleMonth > 7 ~ as.integer(format(SampleEnd, format = "%Y")) + 1L))
 
 # Exclude records which predate hatchery production
-y %<>% filter(SampleYear >= 2013 & SampleYear <= 2025)  # CHANGE LINE 174 TOO
+y %<>% filter(SampleYear >= 2013)  # CHANGE LINE 174 TOO
 
 # Exclude out-of-season records.  Season defined as 01 October - 30 April
 y %<>% filter(SampleWeek <= 13 | SampleWeek >= 48)
@@ -61,7 +60,17 @@ y %<>%
   ungroup()
 
 # Create unique SY-session identifier
-y %<>% mutate(SYsession = paste(SampleYear, sprintf("%02d", Session), sep = "-"))
+y %<>% filter(SampleMonth %in% c(12, 1:3))
+
+# Recode SYMonth: 1 = Dec, 2 = Jan, 3 = Feb, 4 = Mar
+y$SampleMonth <- y$SampleMonth + 1
+y$SampleMonth[y$SampleMonth == 13] <- 1
+table(y$SampleMonth)
+
+
+y %<>% mutate(SYsession = paste(SampleYear, sprintf("%02d", SampleMonth), sep = "-"))
+
+table(y$SYsession)
 
 
 # Save dataframe for generating covariate of netsets later

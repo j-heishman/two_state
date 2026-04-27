@@ -33,40 +33,35 @@ y <- inner_join(tblBBEncounter %>%
 y %<>% filter(RiverKm >= 122 & RiverKm < 400) %>%
   mutate(IDFG = ifelse(RiverKm >= 169, 1, 2))    # 1 = Idaho, 2 = Canada
 
-
 # Create field "SampleYear" which will indicate the year in which each encounter
 #   is considered against for capture histories.  SampleYears are now defined 
 #   to run from 1 August - 31 July to bookmark sampling efforts. 
 #   (i.e., 1 October 2021 is in SY 2022, 28 February 2022 is in SY 2022)
 y %<>%
-  mutate(
-    SampleWeek = as.integer(format(SampleEnd, format = "%V")),
-    SampleMonth = as.integer(format(SampleEnd, format = "%m")),
-    SampleYear = case_when(
-      SampleMonth <= 7 ~ as.integer(format(SampleEnd, format = "%Y")),
-      SampleMonth > 7 ~ as.integer(format(SampleEnd, format = "%Y")) + 1L))
+  mutate(SampleWeek = as.integer(format(SampleEnd, format = "%V")),
+         SampleMonth = as.integer(format(SampleEnd, format = "%m")),
+         SampleYear = case_when(
+           SampleMonth <= 7 ~ as.integer(format(SampleEnd, format = "%Y")),
+           SampleMonth > 7 ~ as.integer(format(SampleEnd, format = "%Y")) + 1L
+           )
+         )
 
 # Exclude records which predate hatchery production
-y %<>% filter(SampleYear >= 2013 & SampleYear <= 2025)  # CHANGE LINE 174 TOO
+y %<>% filter(SampleYear >= 2013)  # CHANGE LINE 174 TOO
 
 # Exclude out-of-season records.  Season defined as 01 October - 30 April
 y %<>% filter(SampleWeek <= 13 | SampleWeek >= 48)
 
-# Create Session field, which represents each discrete week of sampling that 
-#   took place within for each SampleYear
-y %<>%
-  arrange(SampleEnd) %>%
-  group_by(SampleYear) %>%
-  mutate(Session = match(SampleMonth, unique(SampleMonth))) %>%
-  ungroup()
+# Recode SampleMonth: 1 = Dec, 2 = Jan, 3 = Feb, 4 = Mar
+y %<>% filter(SampleMonth %in% c(12, 1:3))
+y$SampleMonth <- y$SampleMonth + 1
+y$SampleMonth[y$SampleMonth == 13] <- 1
 
 # Create unique SY-session identifier
-y %<>% mutate(SYsession = paste(SampleYear, sprintf("%02d", Session), sep = "-"))
-
+y %<>% mutate(SYsession = paste(SampleYear, sprintf("%02d", SampleMonth), sep = "-"))
 
 # Save dataframe for generating covariate of netsets later
-seshs <- y
-movement <- y
+ref <- y
 
 #### Append age data ===========================================================
 
@@ -94,15 +89,15 @@ y %<>% mutate(year_class = coalesce(year_class, PBTYearClass),
               age = SampleYear - year_class) %>%
   filter(age <= 20 & age >= 2)
 
+# State is jointly defined by presence in ID (IDFG status == 1) and age
 y %<>% mutate(state = 2 * (age - 2) + IDFG)
 
 
 #### Format subset of data to be considered ====================================
-
 make.ch <- function(y) {
-  y %<>% select(BBID, SampleYear, state)   # Remove unnecessary fields
+  y %<>% select(BBID, SYsession, state)   # Remove unnecessary fields
   
-  (ch <- reshape2::dcast(y, BBID ~ SampleYear, fun.aggregate = first,
+  (ch <- reshape2::dcast(y, BBID ~ SYsession, fun.aggregate = first,
                          value.var = c("state"), fill = 0))
   
   ch[is.na(ch)] <- 0
@@ -116,3 +111,7 @@ make.ch <- function(y) {
 }
 
 y %<>% make.ch()
+
+#### Create covariate indices ==================================================
+
+# 

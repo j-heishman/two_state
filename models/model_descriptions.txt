@@ -1,15 +1,40 @@
 #### PHI
-A. Age-specific, time-constant, no DD (~12 ages = ~12 params)
-B. Age-specific, logit-linear DD with common slope from total abundance (~12 age-specific intercepts + 1 DD slope = ~13 params; approximates "Density B" from thesis)
-C. Age-specific, logit-linear DD with age-specific effect for each survival, survival of age-2 is dependent on abundance of older cohorts (logit slope/intercept for age2 and age3 + age-specific density-agnostic survival rates for ages 4-12) 
+A. Age-specific, time-constant, no DD (~5 ages = 5 params)
+B. Age-specific, logit-linear DD with common slope from total abundance (5 age-specific intercepts + 1 DD slope = ~6 params; approximates "Density B" from thesis)
+C. Age-specific, logit-linear DD with age-specific effect for each survival, survival of age-2 is dependent on abundance of older cohorts (logit slope/intercept for age2 and age3 + age-specific density-agnostic survival rates for ages 4-12)
 
 #### P
-A. age agnostic, logit-linear model with effort (~2 params)
+A. location-specific detections (2 locations = 2 params)
+B. age agnostic, location agnostic, logit-linear model with effort (slope + intercept = 2 params)
 
-#### GAMMA
-A. age-agnostic, time-specific entry (~12 years = 12 params; "GAMMA B" from above)
-B. time-agnostic, age-specific entry (~12 ages = 12 params)
-C. "recruitment vs immigration" - annual entry rate for ages 2-3, annual entry rate for ages 4+ (2 age-classes * 12 years = 24 params)
+#### GAMMA # entry now governed by Dirichlet process, so counting params is less straightforward
+A. age-specific, location-specific entry (~10 params)
+B. "recruitment vs immigration" - annual entry rate for ages 2-3, annual entry rate for ages 4+
 
 #### PSI
-same as thesis options -- all age agnostic
+A. age-agnostic, location specific rates, ID -> BC/ BC -> ID (2 params)
+B. logit-linear relation between location-specific rates and location-specific abundance (ID -> BC[t] ~ N_ID[t-1])
+
+
+
+##################################################
+####### THESIS MODELS ############################
+##################################################
+
+#### PHI
+A. Age-agnostic, time-constant, no DD
+B. Age-agnostic, logit-linear DD with common slope from total abundance
+C. Age-agnostic, logit-linear DD with location-specific effect for each survival 
+
+#### P
+A. constant detectability
+B. age agnostic, logit-linear model with effort (~2 params)
+
+
+#### GAMMA
+A. time-specific entry, constant across locations
+B. time-agnostic entry, unique to locations (~12 ages = 12 params)
+
+#### PSI
+A. time-agnostic, direction-specific movements
+B. variant direction specific movements during summer, constant-but-direction-specific movements during winter
