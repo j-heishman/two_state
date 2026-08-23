@@ -10,3 +10,8 @@ output
 .DS_Store
 .quarto
 .positai
+.~lock.multi-state_narrative.docx#
+multi-state_narrative.docx
+net_sets.csv
+db_overwritten.csv
+dependencies
