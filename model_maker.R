@@ -63,7 +63,7 @@ make_file <- function(modelID) {
     # phi(A)
     # age specific, constant through time
     if (substr(model, 1, 1) == "A") {
-      phi_index <- "phi[phiA[t]]"
+      phi_index <- "phiA[t]"
       phi_prior <- 
       "
     for (age in 1:n.phiA) {
@@ -82,7 +82,7 @@ make_file <- function(modelID) {
     # phi(B)
     # B. Age-specific, logit-linear DD with common slope from total abundance
     if (substr(model, 1, 1) == "B") {
-      phi_index <- "phi[phiB[t]]"
+      phi_index <- "phiB[t]"
       phi_prior <- "
     phi[winter] ~ dbeta(1, 1)
 
@@ -105,17 +105,13 @@ make_file <- function(modelID) {
   for (t in 2:(n.occasions-1)) {
     N[t] <- B[t] + ", sub("t", "t-1", phi_index)," * N[t-1]
   }
-  
-  for (t in 1:nyears) {
-    N_spring[t] <- N[SYend[t]]
-  }
 ")
     }
     
     # phi(C)
     # C. Age-specific, logit-linear DD with common slope from location-specific abundance
     if (substr(model, 1, 1) == "C") {
-      phi_index <- "phi[phiC[t]]"
+      phi_index <- "phiC[t]"
       phi_prior <- "
     for (t in 1:nsummers) {
       l.phi[t] ~ dnorm(beta.phi[1] + beta.phi[2] * N_spring[t], tau)
@@ -140,17 +136,13 @@ make_file <- function(modelID) {
   for (t in 2:(n.occasions-1)) {
     N[t] <- B[t] + ", sub("t", "t-1", phi_index)," * N[t-1]
   }
-  
-  for (t in 1:nyears) {
-    N_spring[t] <- N[SYend[t]]
-  }
 ")
     }
     
     # phi(D)
     # D. Location-specific, age-specific survival
     if (substr(model, 1, 1) == "D") {
-      phi_index <- "phi[phiD[t]]"
+      phi_index <- "phiD[t]"
       phi_prior <- "
 
     phi[winter] ~ dbeta(1, 1)
@@ -171,10 +163,6 @@ make_file <- function(modelID) {
       
     for (t in 2:(n.occasions-1)) {
       N[t] <- B[t] + ", sub("t", "t-1", phi_index)," * N[t-1]
-    }
-      
-    for (t in 1:nyears) {
-      N_spring[t] <- N[SYend[t]]
     }
     ")
     }
@@ -324,7 +312,7 @@ make_file <- function(modelID) {
   gamma_inner.index <- params$gamma_inner.index
   gamma_prior   <- params$gamma_prior
   Nsuper        <- params$Nsuper
-  psi_prior   <- params$psi_prior
+  psi_prior     <- params$psi_prior
   psiAB_index   <- params$psiAB_index
   psiBA_index   <- params$psiBA_index
   psi_phi       <- params$psi_phi
@@ -401,8 +389,8 @@ make_file <- function(modelID) {
       omega[2,  1, t] <- 0
       omega[2,  2, t] <- 0
       omega[2,  3, t] <- 0
-      omega[2,  4, t] <- phi[1] * (1 - psi[1])     # survive, stay A -> age 3 A
-      omega[2,  5, t] <- phi[1] * psi[1]           # survive, move  -> age 3 B
+      omega[2,  4, t] <- phi[1, ", phi_index, "] * (1 - psi[1])     # survive, stay A -> age 3 A
+      omega[2,  5, t] <- phi[1, ", phi_index, "] * psi[1]           # survive, move  -> age 3 B
       omega[2,  6, t] <- 0
       omega[2,  7, t] <- 0
       omega[2,  8, t] <- 0
@@ -429,14 +417,14 @@ make_file <- function(modelID) {
       omega[2, 29, t] <- 0
       omega[2, 30, t] <- 0
       omega[2, 31, t] <- 0
-      omega[2, 32, t] <- 1 - phi[1]
+      omega[2, 32, t] <- 1 - phi[1 ,", phi_index, "]
   
       # From state 3 (age 2, BC)
       omega[3,  1, t] <- 0
       omega[3,  2, t] <- 0
       omega[3,  3, t] <- 0
-      omega[3,  4, t] <- phi[1] * psi[2]           # survive, move  -> age 3 ID
-      omega[3,  5, t] <- phi[1] * (1 - psi[2])     # survive, stay BC -> age 3 BC
+      omega[3,  4, t] <- phi[1, ", phi_index, "] * psi[2]           # survive, move  -> age 3 ID
+      omega[3,  5, t] <- phi[1, ", phi_index, "] * (1 - psi[2])     # survive, stay BC -> age 3 BC
       omega[3,  6, t] <- 0
       omega[3,  7, t] <- 0
       omega[3,  8, t] <- 0
@@ -463,7 +451,7 @@ make_file <- function(modelID) {
       omega[3, 29, t] <- 0
       omega[3, 30, t] <- 0
       omega[3, 31, t] <- 0
-      omega[3, 32, t] <- 1 - phi[1]
+      omega[3, 32, t] <- 1 - phi[1 ,", phi_index, "]
   
       # From state 4 (age 3, ID)
       omega[4,  1, t] <- 0
@@ -471,8 +459,8 @@ make_file <- function(modelID) {
       omega[4,  3, t] <- 0
       omega[4,  4, t] <- 0
       omega[4,  5, t] <- 0
-      omega[4,  6, t] <- phi[2] * (1 - psi[1])
-      omega[4,  7, t] <- phi[2] * psi[1]
+      omega[4,  6, t] <- phi[2, ", phi_index, "] * (1 - psi[1])
+      omega[4,  7, t] <- phi[2, ", phi_index, "] * psi[1]
       omega[4,  8, t] <- 0
       omega[4,  9, t] <- 0
       omega[4, 10, t] <- 0
@@ -497,7 +485,7 @@ make_file <- function(modelID) {
       omega[4, 29, t] <- 0
       omega[4, 30, t] <- 0
       omega[4, 31, t] <- 0
-      omega[4, 32, t] <- 1 - phi[2]
+      omega[4, 32, t] <- 1 - phi[2 ,", phi_index, "]
   
       # From state 5 (age 3, BC)
       omega[5,  1, t] <- 0
@@ -505,8 +493,8 @@ make_file <- function(modelID) {
       omega[5,  3, t] <- 0
       omega[5,  4, t] <- 0
       omega[5,  5, t] <- 0
-      omega[5,  6, t] <- phi[2] * psi[2]
-      omega[5,  7, t] <- phi[2] * (1 - psi[2])
+      omega[5,  6, t] <- phi[2, ", phi_index, "] * psi[2]
+      omega[5,  7, t] <- phi[2, ", phi_index, "] * (1 - psi[2])
       omega[5,  8, t] <- 0
       omega[5,  9, t] <- 0
       omega[5, 10, t] <- 0
@@ -531,7 +519,7 @@ make_file <- function(modelID) {
       omega[5, 29, t] <- 0
       omega[5, 30, t] <- 0
       omega[5, 31, t] <- 0
-      omega[5, 32, t] <- 1 - phi[2]
+      omega[5, 32, t] <- 1 - ", phi_index, "
   
       # From state 6 (age 4, ID)
       omega[6,  1, t] <- 0
@@ -541,8 +529,8 @@ make_file <- function(modelID) {
       omega[6,  5, t] <- 0
       omega[6,  6, t] <- 0
       omega[6,  7, t] <- 0
-      omega[6,  8, t] <- phi[3] * (1 - psi[1])
-      omega[6,  9, t] <- phi[3] * psi[1]
+      omega[6,  8, t] <- phi[3 ,", phi_index, "] * (1 - psi[1])
+      omega[6,  9, t] <- phi[3 ,", phi_index, "] * psi[1]
       omega[6, 10, t] <- 0
       omega[6, 11, t] <- 0
       omega[6, 12, t] <- 0
@@ -565,7 +553,7 @@ make_file <- function(modelID) {
       omega[6, 29, t] <- 0
       omega[6, 30, t] <- 0
       omega[6, 31, t] <- 0
-      omega[6, 32, t] <- 1 - phi[3]
+      omega[6, 32, t] <- 1 - phi[3 ,", phi_index, "]
   
       # From state 7 (age 4, BC)
       omega[7,  1, t] <- 0
@@ -575,8 +563,8 @@ make_file <- function(modelID) {
       omega[7,  5, t] <- 0
       omega[7,  6, t] <- 0
       omega[7,  7, t] <- 0
-      omega[7,  8, t] <- phi[3] * psi[2]
-      omega[7,  9, t] <- phi[3] * (1 - psi[2])
+      omega[7,  8, t] <- phi[3 ,", phi_index, "] * psi[2]
+      omega[7,  9, t] <- phi[3 ,", phi_index, "] * (1 - psi[2])
       omega[7, 10, t] <- 0
       omega[7, 11, t] <- 0
       omega[7, 12, t] <- 0
@@ -599,7 +587,7 @@ make_file <- function(modelID) {
       omega[7, 29, t] <- 0
       omega[7, 30, t] <- 0
       omega[7, 31, t] <- 0
-      omega[7, 32, t] <- 1 - phi[3]
+      omega[7, 32, t] <- 1 - phi[3 ,", phi_index, "]
   
       # From state 8 (age 5, ID)
       omega[8,  1, t] <- 0
@@ -611,8 +599,8 @@ make_file <- function(modelID) {
       omega[8,  7, t] <- 0
       omega[8,  8, t] <- 0
       omega[8,  9, t] <- 0
-      omega[8, 10, t] <- phi[4] * (1 - psi[1])
-      omega[8, 11, t] <- phi[4] * psi[1]
+      omega[8, 10, t] <- phi[4 ,", phi_index, "] * (1 - psi[1])
+      omega[8, 11, t] <- phi[4 ,", phi_index, "] * psi[1]
       omega[8, 12, t] <- 0
       omega[8, 13, t] <- 0
       omega[8, 14, t] <- 0
@@ -633,7 +621,7 @@ make_file <- function(modelID) {
       omega[8, 29, t] <- 0
       omega[8, 30, t] <- 0
       omega[8, 31, t] <- 0
-      omega[8, 32, t] <- 1 - phi[4]
+      omega[8, 32, t] <- 1 - phi[4 ,", phi_index, "]
   
       # From state 9 (age 5, BC)
       omega[9,  1, t] <- 0
@@ -645,8 +633,8 @@ make_file <- function(modelID) {
       omega[9,  7, t] <- 0
       omega[9,  8, t] <- 0
       omega[9,  9, t] <- 0
-      omega[9, 10, t] <- phi[4] * psi[2]
-      omega[9, 11, t] <- phi[4] * (1 - psi[2])
+      omega[9, 10, t] <- phi[4 ,", phi_index, "] * psi[2]
+      omega[9, 11, t] <- phi[4 ,", phi_index, "] * (1 - psi[2])
       omega[9, 12, t] <- 0
       omega[9, 13, t] <- 0
       omega[9, 14, t] <- 0
@@ -667,7 +655,7 @@ make_file <- function(modelID) {
       omega[9, 29, t] <- 0
       omega[9, 30, t] <- 0
       omega[9, 31, t] <- 0
-      omega[9, 32, t] <- 1 - phi[4]
+      omega[9, 32, t] <- 1 - phi[4 ,", phi_index, "]
   
       # From state 10 (age 6, ID)
       omega[10,  1, t] <- 0
@@ -681,8 +669,8 @@ make_file <- function(modelID) {
       omega[10,  9, t] <- 0
       omega[10, 10, t] <- 0
       omega[10, 11, t] <- 0
-      omega[10, 12, t] <- phi[5] * (1 - psi[1])
-      omega[10, 13, t] <- phi[5] * psi[1]
+      omega[10, 12, t] <- phi[5 ,", phi_index, "] * (1 - psi[1])
+      omega[10, 13, t] <- phi[5 ,", phi_index, "] * psi[1]
       omega[10, 14, t] <- 0
       omega[10, 15, t] <- 0
       omega[10, 16, t] <- 0
@@ -701,7 +689,7 @@ make_file <- function(modelID) {
       omega[10, 29, t] <- 0
       omega[10, 30, t] <- 0
       omega[10, 31, t] <- 0
-      omega[10, 32, t] <- 1 - phi[5]
+      omega[10, 32, t] <- 1 - phi[5 ,", phi_index, "]
   
       # From state 11 (age 6, BC)
       omega[11,  1, t] <- 0
@@ -715,8 +703,8 @@ make_file <- function(modelID) {
       omega[11,  9, t] <- 0
       omega[11, 10, t] <- 0
       omega[11, 11, t] <- 0
-      omega[11, 12, t] <- phi[5] * psi[2]
-      omega[11, 13, t] <- phi[5] * (1 - psi[2])
+      omega[11, 12, t] <- phi[5 ,", phi_index, "] * psi[2]
+      omega[11, 13, t] <- phi[5 ,", phi_index, "] * (1 - psi[2])
       omega[11, 14, t] <- 0
       omega[11, 15, t] <- 0
       omega[11, 16, t] <- 0
@@ -735,7 +723,7 @@ make_file <- function(modelID) {
       omega[11, 29, t] <- 0
       omega[11, 30, t] <- 0
       omega[11, 31, t] <- 0
-      omega[11, 32, t] <- 1 - phi[5]
+      omega[11, 32, t] <- 1 - phi[5 ,", phi_index, "]
   
       # From state 12 (age 7, ID)
       omega[12,  1, t] <- 0
@@ -751,8 +739,8 @@ make_file <- function(modelID) {
       omega[12, 11, t] <- 0
       omega[12, 12, t] <- 0
       omega[12, 13, t] <- 0
-      omega[12, 14, t] <- phi[6] * (1 - psi[1])
-      omega[12, 15, t] <- phi[6] * psi[1]
+      omega[12, 14, t] <- phi[6 ,", phi_index, "] * (1 - psi[1])
+      omega[12, 15, t] <- phi[6 ,", phi_index, "] * psi[1]
       omega[12, 16, t] <- 0
       omega[12, 17, t] <- 0
       omega[12, 18, t] <- 0
@@ -769,7 +757,7 @@ make_file <- function(modelID) {
       omega[12, 29, t] <- 0
       omega[12, 30, t] <- 0
       omega[12, 31, t] <- 0
-      omega[12, 32, t] <- 1 - phi[6]
+      omega[12, 32, t] <- 1 - phi[6 ,", phi_index, "]
   
       # From state 13 (age 7, BC)
       omega[13,  1, t] <- 0
@@ -785,8 +773,8 @@ make_file <- function(modelID) {
       omega[13, 11, t] <- 0
       omega[13, 12, t] <- 0
       omega[13, 13, t] <- 0
-      omega[13, 14, t] <- phi[6] * psi[2]
-      omega[13, 15, t] <- phi[6] * (1 - psi[2])
+      omega[13, 14, t] <- phi[6 ,", phi_index, "] * psi[2]
+      omega[13, 15, t] <- phi[6 ,", phi_index, "] * (1 - psi[2])
       omega[13, 16, t] <- 0
       omega[13, 17, t] <- 0
       omega[13, 18, t] <- 0
@@ -803,7 +791,7 @@ make_file <- function(modelID) {
       omega[13, 29, t] <- 0
       omega[13, 30, t] <- 0
       omega[13, 31, t] <- 0
-      omega[13, 32, t] <- 1 - phi[6]
+      omega[13, 32, t] <- 1 - phi[6 ,", phi_index, "]
   
       # From state 14 (age 8, ID)
       omega[14,  1, t] <- 0
@@ -821,8 +809,8 @@ make_file <- function(modelID) {
       omega[14, 13, t] <- 0
       omega[14, 14, t] <- 0
       omega[14, 15, t] <- 0
-      omega[14, 16, t] <- phi[7] * (1 - psi[1])
-      omega[14, 17, t] <- phi[7] * psi[1]
+      omega[14, 16, t] <- phi[7 ,", phi_index, "] * (1 - psi[1])
+      omega[14, 17, t] <- phi[7 ,", phi_index, "] * psi[1]
       omega[14, 18, t] <- 0
       omega[14, 19, t] <- 0
       omega[14, 20, t] <- 0
@@ -837,7 +825,7 @@ make_file <- function(modelID) {
       omega[14, 29, t] <- 0
       omega[14, 30, t] <- 0
       omega[14, 31, t] <- 0
-      omega[14, 32, t] <- 1 - phi[7]
+      omega[14, 32, t] <- 1 - phi[7 ,", phi_index, "]
   
       # From state 15 (age 8, BC)
       omega[15,  1, t] <- 0
@@ -855,8 +843,8 @@ make_file <- function(modelID) {
       omega[15, 13, t] <- 0
       omega[15, 14, t] <- 0
       omega[15, 15, t] <- 0
-      omega[15, 16, t] <- phi[7] * psi[2]
-      omega[15, 17, t] <- phi[7] * (1 - psi[2])
+      omega[15, 16, t] <- phi[7 ,", phi_index, "] * psi[2]
+      omega[15, 17, t] <- phi[7 ,", phi_index, "] * (1 - psi[2])
       omega[15, 18, t] <- 0
       omega[15, 19, t] <- 0
       omega[15, 20, t] <- 0
@@ -871,7 +859,7 @@ make_file <- function(modelID) {
       omega[15, 29, t] <- 0
       omega[15, 30, t] <- 0
       omega[15, 31, t] <- 0
-      omega[15, 32, t] <- 1 - phi[7]
+      omega[15, 32, t] <- 1 - phi[7 ,", phi_index, "]
   
       # From state 16 (age 9, ID)
       omega[16,  1, t] <- 0
@@ -891,8 +879,8 @@ make_file <- function(modelID) {
       omega[16, 15, t] <- 0
       omega[16, 16, t] <- 0
       omega[16, 17, t] <- 0
-      omega[16, 18, t] <- phi[8] * (1 - psi[1])
-      omega[16, 19, t] <- phi[8] * psi[1]
+      omega[16, 18, t] <- phi[8 ,", phi_index, "] * (1 - psi[1])
+      omega[16, 19, t] <- phi[8 ,", phi_index, "] * psi[1]
       omega[16, 20, t] <- 0
       omega[16, 21, t] <- 0
       omega[16, 22, t] <- 0
@@ -905,7 +893,7 @@ make_file <- function(modelID) {
       omega[16, 29, t] <- 0
       omega[16, 30, t] <- 0
       omega[16, 31, t] <- 0
-      omega[16, 32, t] <- 1 - phi[8]
+      omega[16, 32, t] <- 1 - phi[8 ,", phi_index, "]
   
       # From state 17 (age 9, BC)
       omega[17,  1, t] <- 0
@@ -925,8 +913,8 @@ make_file <- function(modelID) {
       omega[17, 15, t] <- 0
       omega[17, 16, t] <- 0
       omega[17, 17, t] <- 0
-      omega[17, 18, t] <- phi[8] * psi[2]
-      omega[17, 19, t] <- phi[8] * (1 - psi[2])
+      omega[17, 18, t] <- phi[8 ,", phi_index, "] * psi[2]
+      omega[17, 19, t] <- phi[8 ,", phi_index, "] * (1 - psi[2])
       omega[17, 20, t] <- 0
       omega[17, 21, t] <- 0
       omega[17, 22, t] <- 0
@@ -939,7 +927,7 @@ make_file <- function(modelID) {
       omega[17, 29, t] <- 0
       omega[17, 30, t] <- 0
       omega[17, 31, t] <- 0
-      omega[17, 32, t] <- 1 - phi[8]
+      omega[17, 32, t] <- 1 - phi[8 ,", phi_index, "]
   
       # From state 18 (age 10, ID)
       omega[18,  1, t] <- 0
@@ -961,8 +949,8 @@ make_file <- function(modelID) {
       omega[18, 17, t] <- 0
       omega[18, 18, t] <- 0
       omega[18, 19, t] <- 0
-      omega[18, 20, t] <- phi[9] * (1 - psi[1])
-      omega[18, 21, t] <- phi[9] * psi[1]
+      omega[18, 20, t] <- phi[9 ,", phi_index, "] * (1 - psi[1])
+      omega[18, 21, t] <- phi[9 ,", phi_index, "] * psi[1]
       omega[18, 22, t] <- 0
       omega[18, 23, t] <- 0
       omega[18, 24, t] <- 0
@@ -973,7 +961,7 @@ make_file <- function(modelID) {
       omega[18, 29, t] <- 0
       omega[18, 30, t] <- 0
       omega[18, 31, t] <- 0
-      omega[18, 32, t] <- 1 - phi[9]
+      omega[18, 32, t] <- 1 - phi[9 ,", phi_index, "]
   
       # From state 19 (age 10, BC)
       omega[19,  1, t] <- 0
@@ -995,8 +983,8 @@ make_file <- function(modelID) {
       omega[19, 17, t] <- 0
       omega[19, 18, t] <- 0
       omega[19, 19, t] <- 0
-      omega[19, 20, t] <- phi[9] * psi[2]
-      omega[19, 21, t] <- phi[9] * (1 - psi[2])
+      omega[19, 20, t] <- phi[9 ,", phi_index, "] * psi[2]
+      omega[19, 21, t] <- phi[9 ,", phi_index, "] * (1 - psi[2])
       omega[19, 22, t] <- 0
       omega[19, 23, t] <- 0
       omega[19, 24, t] <- 0
@@ -1007,7 +995,7 @@ make_file <- function(modelID) {
       omega[19, 29, t] <- 0
       omega[19, 30, t] <- 0
       omega[19, 31, t] <- 0
-      omega[19, 32, t] <- 1 - phi[9]
+      omega[19, 32, t] <- 1 - phi[9 ,", phi_index, "]
   
       # From state 20 (age 11, ID)
       omega[20,  1, t] <- 0
@@ -1031,8 +1019,8 @@ make_file <- function(modelID) {
       omega[20, 19, t] <- 0
       omega[20, 20, t] <- 0
       omega[20, 21, t] <- 0
-      omega[20, 22, t] <- phi[10] * (1 - psi[1])
-      omega[20, 23, t] <- phi[10] * psi[1]
+      omega[20, 22, t] <- phi[10 ,", phi_index, "] * (1 - psi[1])
+      omega[20, 23, t] <- phi[10 ,", phi_index, "] * psi[1]
       omega[20, 24, t] <- 0
       omega[20, 25, t] <- 0
       omega[20, 26, t] <- 0
@@ -1041,7 +1029,7 @@ make_file <- function(modelID) {
       omega[20, 29, t] <- 0
       omega[20, 30, t] <- 0
       omega[20, 31, t] <- 0
-      omega[20, 32, t] <- 1 - phi[10]
+      omega[20, 32, t] <- 1 - phi[10 ,", phi_index, "]
   
       # From state 21 (age 11, BC)
       omega[21,  1, t] <- 0
@@ -1065,8 +1053,8 @@ make_file <- function(modelID) {
       omega[21, 19, t] <- 0
       omega[21, 20, t] <- 0
       omega[21, 21, t] <- 0
-      omega[21, 22, t] <- phi[10] * psi[2]
-      omega[21, 23, t] <- phi[10] * (1 - psi[2])
+      omega[21, 22, t] <- phi[10 ,", phi_index, "] * psi[2]
+      omega[21, 23, t] <- phi[10 ,", phi_index, "] * (1 - psi[2])
       omega[21, 24, t] <- 0
       omega[21, 25, t] <- 0
       omega[21, 26, t] <- 0
@@ -1075,7 +1063,7 @@ make_file <- function(modelID) {
       omega[21, 29, t] <- 0
       omega[21, 30, t] <- 0
       omega[21, 31, t] <- 0
-      omega[21, 32, t] <- 1 - phi[10]
+      omega[21, 32, t] <- 1 - phi[10 ,", phi_index, "]
   
       # From state 22 (age 12, ID)
       omega[22,  1, t] <- 0
@@ -1101,15 +1089,15 @@ make_file <- function(modelID) {
       omega[22, 21, t] <- 0
       omega[22, 22, t] <- 0
       omega[22, 23, t] <- 0
-      omega[22, 24, t] <- phi[11] * (1 - psi[1])
-      omega[22, 25, t] <- phi[11] * psi[1]
+      omega[22, 24, t] <- phi[11 ,", phi_index, "] * (1 - psi[1])
+      omega[22, 25, t] <- phi[11 ,", phi_index, "] * psi[1]
       omega[22, 26, t] <- 0
       omega[22, 27, t] <- 0
       omega[22, 28, t] <- 0
       omega[22, 29, t] <- 0
       omega[22, 30, t] <- 0
       omega[22, 31, t] <- 0
-      omega[22, 32, t] <- 1 - phi[11]
+      omega[22, 32, t] <- 1 - phi[11 ,", phi_index, "]
   
       # From state 23 (age 12, BC)
       omega[23,  1, t] <- 0
@@ -1135,15 +1123,15 @@ make_file <- function(modelID) {
       omega[23, 21, t] <- 0
       omega[23, 22, t] <- 0
       omega[23, 23, t] <- 0
-      omega[23, 24, t] <- phi[11] * psi[2]
-      omega[23, 25, t] <- phi[11] * (1 - psi[2])
+      omega[23, 24, t] <- phi[11 ,", phi_index, "] * psi[2]
+      omega[23, 25, t] <- phi[11 ,", phi_index, "] * (1 - psi[2])
       omega[23, 26, t] <- 0
       omega[23, 27, t] <- 0
       omega[23, 28, t] <- 0
       omega[23, 29, t] <- 0
       omega[23, 30, t] <- 0
       omega[23, 31, t] <- 0
-      omega[23, 32, t] <- 1 - phi[11]
+      omega[23, 32, t] <- 1 - phi[11 ,", phi_index, "]
   
       # From state 24 (age 13, ID)
       omega[24,  1, t] <- 0
@@ -1171,13 +1159,13 @@ make_file <- function(modelID) {
       omega[24, 23, t] <- 0
       omega[24, 24, t] <- 0
       omega[24, 25, t] <- 0
-      omega[24, 26, t] <- phi[12] * (1 - psi[1])
-      omega[24, 27, t] <- phi[12] * psi[1]
+      omega[24, 26, t] <- phi[12 ,", phi_index, "] * (1 - psi[1])
+      omega[24, 27, t] <- phi[12 ,", phi_index, "] * psi[1]
       omega[24, 28, t] <- 0
       omega[24, 29, t] <- 0
       omega[24, 30, t] <- 0
       omega[24, 31, t] <- 0
-      omega[24, 32, t] <- 1 - phi[12]
+      omega[24, 32, t] <- 1 - phi[12 ,", phi_index, "]
   
       # From state 25 (age 13, BC)
       omega[25,  1, t] <- 0
@@ -1205,13 +1193,13 @@ make_file <- function(modelID) {
       omega[25, 23, t] <- 0
       omega[25, 24, t] <- 0
       omega[25, 25, t] <- 0
-      omega[25, 26, t] <- phi[12] * psi[2]
-      omega[25, 27, t] <- phi[12] * (1 - psi[2])
+      omega[25, 26, t] <- phi[12 ,", phi_index, "] * psi[2]
+      omega[25, 27, t] <- phi[12 ,", phi_index, "] * (1 - psi[2])
       omega[25, 28, t] <- 0
       omega[25, 29, t] <- 0
       omega[25, 30, t] <- 0
       omega[25, 31, t] <- 0
-      omega[25, 32, t] <- 1 - phi[12]
+      omega[25, 32, t] <- 1 - phi[12 ,", phi_index, "]
   
       # From state 26 (age 14, ID)
       omega[26,  1, t] <- 0
@@ -1241,11 +1229,11 @@ make_file <- function(modelID) {
       omega[26, 25, t] <- 0
       omega[26, 26, t] <- 0
       omega[26, 27, t] <- 0
-      omega[26, 28, t] <- phi[13] * (1 - psi[1])
-      omega[26, 29, t] <- phi[13] * psi[1]
+      omega[26, 28, t] <- phi[13 ,", phi_index, "] * (1 - psi[1])
+      omega[26, 29, t] <- phi[13 ,", phi_index, "] * psi[1]
       omega[26, 30, t] <- 0
       omega[26, 31, t] <- 0
-      omega[26, 32, t] <- 1 - phi[13]
+      omega[26, 32, t] <- 1 - phi[13 ,", phi_index, "]
   
       # From state 27 (age 14, BC)
       omega[27,  1, t] <- 0
@@ -1275,11 +1263,11 @@ make_file <- function(modelID) {
       omega[27, 25, t] <- 0
       omega[27, 26, t] <- 0
       omega[27, 27, t] <- 0
-      omega[27, 28, t] <- phi[13] * psi[2]
-      omega[27, 29, t] <- phi[13] * (1 - psi[2])
+      omega[27, 28, t] <- phi[13 ,", phi_index, "] * psi[2]
+      omega[27, 29, t] <- phi[13 ,", phi_index, "] * (1 - psi[2])
       omega[27, 30, t] <- 0
       omega[27, 31, t] <- 0
-      omega[27, 32, t] <- 1 - phi[13]
+      omega[27, 32, t] <- 1 - phi[13 ,", phi_index, "]
   
       # From state 28 (age 15, ID)
       omega[28,  1, t] <- 0
@@ -1311,9 +1299,9 @@ make_file <- function(modelID) {
       omega[28, 27, t] <- 0
       omega[28, 28, t] <- 0
       omega[28, 29, t] <- 0
-      omega[28, 30, t] <- phi[14] * (1 - psi[1])
-      omega[28, 31, t] <- phi[14] * psi[1]
-      omega[28, 32, t] <- 1 - phi[14]
+      omega[28, 30, t] <- phi[14 ,", phi_index, "] * (1 - psi[1])
+      omega[28, 31, t] <- phi[14 ,", phi_index, "] * psi[1]
+      omega[28, 32, t] <- 1 - phi[14 ,", phi_index, "]
   
       # From state 29 (age 15, BC)
       omega[29,  1, t] <- 0
@@ -1345,9 +1333,9 @@ make_file <- function(modelID) {
       omega[29, 27, t] <- 0
       omega[29, 28, t] <- 0
       omega[29, 29, t] <- 0
-      omega[29, 30, t] <- phi[14] * psi[2]
-      omega[29, 31, t] <- phi[14] * (1 - psi[2])
-      omega[29, 32, t] <- 1 - phi[14]
+      omega[29, 30, t] <- phi[14 ,", phi_index, "] * psi[2]
+      omega[29, 31, t] <- phi[14 ,", phi_index, "] * (1 - psi[2])
+      omega[29, 32, t] <- 1 - phi[14 ,", phi_index, "]
   
       # From state 30 (age 16, ID) — max age, all die
       omega[30,  1, t] <- 0
@@ -2632,31 +2620,50 @@ make_file <- function(modelID) {
 #### Derived Parameters ========================================================
 "
   # Derived parameters
+  
+  # probability of not entering before time t
   for (t in 1:(n.occasions-1)){
-    qgamma[t] <- 1 - ", gamma_index, " 
+    qgamma[t] <- prod(gamma[1, 1:(t-1)]) 
   } # t
   
-  c[1] <- gamma[1]
-  
-  for (t in 2:(n.occasions-1)){
-    c[t] <- ", gamma_index, " * prod(qgamma[1:(t-1)])
-  } # t
+  # c is unconditional prob of entering state s at time t
+  for (s in 1:31){
+    for (t in 1:(n.occasions-1)){
+      c[s, t] <- gamma[s + 1, t] * qgamma[t]
+    }
+  }
 
-  # Calculate b and B
-  for (t in 1:(n.occasions-1)){
-    b[t] <- c[t] / kappa      # entry probability
-    B[t] <- c[t] * M         # number of entries
-  } # t
+  # unconditional entry
+  for (s in 1:31) {
+    for (t in 1:(n.occasions-1)){
+      b[s, t] <- c[s, t] / kappa      # entry probability
+      B[s, t] <- c[s, t] * M         # number of entries
+    } # t
+  } # s
+  
   
   ", Nsuper, "
   
   kappa <- sum(c[1:(n.occasions-1)])
   
-  # Calculate overall population growth rate
-  # for(t in 1:(nyears-1)){
-  #   lambda[t] <- N_spring[t+1] / N_spring[t]
-  # } # t
+  N[1, 1] <- B[1, 1]
+  N[2, 1] <- B[2, 1]
   
+  ## JOSH check the survival parameters here.  Do we need 29 more lines?
+  for (t in 2:(n.occasions - 1)) {
+    N[1, t] <- B[1, t] + phi[1] * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
+    N[2, t] <- B[2, t] + phi[2] * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
+  }
+  
+  # total abundance
+  for (t in 1:(n.occasions-1)) {
+    N_total[t] <- sum(N[1:31, t])
+  }
+  
+  # population growth rate
+  for (t in 1:(n.occasions-2)){
+    lambda[t] <- sum(N_total[1:2, t+1]) / sum(N_total[1:2, t]) 
+  } # t
 }"
     )
   
@@ -2672,7 +2679,7 @@ for (string in model_list) {
 }
 
 
-#### Make model names combination file =========================================
+#### Write model files =========================================================
 
 # Function to convert a combination like "AAA" to "phi(A)p(A)gamma(A)"
 convert_model <- function(model) {
