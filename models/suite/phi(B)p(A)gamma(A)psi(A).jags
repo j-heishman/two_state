@@ -2334,7 +2334,6 @@ model{
   
   
   
-  
   N[1] <- B[1] 
   
   for (t in 2:(n.occasions-1)) {
@@ -2342,28 +2341,84 @@ model{
   }
 
   
-  kappa <- sum(c[1:(n.occasions-1)])
+  # kappa <- sum(c[1:(n.occasions-1)])  # deprecated inclusion rate
   
-  N[1, 1] <- B[1, 1]
-  N[2, 1] <- B[2, 1]
-  
-  ## JOSH check the survival parameters here.  Do we need 29 more lines?
-  ## Tabulate by age AND location
-  for (t in 2:(n.occasions - 1)) {
-    N[1, t] <- B[1, t] + phi[1] * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
-    N[2, t] <- B[2, t] + phi[2] * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
-  }
+  # N[1, 1] <- B[1, 1]
+  # N[2, 1] <- B[2, 1]
+
+  # ## Tabulate by age AND location
+  # for (t in 2:(n.occasions - 1)) {
+  #   N[1, t] <- B[1, t] + phi[1] * (N[1, t-1] * (1 - psi[1]) + N[2, t-1] * psi[2])
+  #   N[2, t] <- B[2, t] + phi[2] * (N[2, t-1] * (1 - psi[2]) + N[1, t-1] * psi[1])
+  # }
   
   # total abundance
-  for (t in 1:(n.occasions-1)) {
-    N_total[t] <- sum(N[2:31, t])
+  # for (t in 1:(n.occasions-1)) {
+  #   N_total[t] <- sum(N[2:31, t])
+  # }
+
+  
+  # population growth rate
+  # for (t in 1:(n.occasions-2)){
+  #   lambda[t] <- sum(N_total[1:2, t+1]) / sum(N_total[1:2, t]) 
+  # } # t
+  
+  #### Experimental Zone #####
+  # reorganize as c[location, age, t]
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {  
+      for (t in 1:(n.occasions-1)) {
+        c[loc, a, t] <- gamma[((a-1) * 2 + loc + 1), t] * qgamma[t]
+      }
+    }
+  }
+
+  kappa <- sum(c[1:n.locations, 1:n.ages, 1:(n.occasions-1)])
+
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {
+      for (t in 1:(n.occasions-1)) {
+        b[loc, a, t] <- c[loc, a, t] / kappa
+        B[loc, a, t] <- c[loc, a, t] * M
+      }
+    }
+  }
+
+  
+  # N_t=1
+  for (loc in 1:n.locations) {
+    for (a in 1:n.ages) {
+      N[loc, a, 1] <- B[loc, a, 1]
+    }
   }
   
   
+  # Abundance recursion
+  for (t in 2:(n.occasions-1)) {
+    for (loc in 1:n.locations) {
+      N[loc, 1, t] <- B[loc, 1, t]   # age-2 recruits only from entry
+    }
+    
+    # still needs phi_index and psi_index adapted
+    for (a in 2:n.ages) {
+      N[1, a, t] <- B[1, a, t] + (N[1, a-1, t-1] * (1 - psi[1]) + N[2, a-1, t-1] * psi[2]) * phi[a-1]
+      N[2, a, t] <- B[2, a, t] + (N[2, a-1, t-1] * (1 - psi[2]) + N[1, a-1, t-1] * psi[1]) * phi[a-1]
+    }
+  }
+
+  for (t in 1:(n.occasions-1)) {
+    for (a in 1:n.ages) {
+      N_age[a, t] <- N[1, a, t] + N[2, a, t]
+    }
+    N_ID[t]    <- sum(N[1, 1:n.ages, t])
+    N_BC[t]    <- sum(N[2, 1:n.ages, t])
+    N_total[t] <- sum(N[1:2, 1:n.ages, t])
+  }
+
+  for (t in 1:(n.occasions-2)) {
+    lambda_total[t] <- N_total[t+1] / N_total[t]
+    lambda_ID[t] <- N_ID[t+1] / N_ID[t]
+    lambda_BC[t] <- N_BC[t+1] / N_BC[t]
+  }
   
-  
-  # population growth rate
-  for (t in 1:(n.occasions-2)){
-    lambda[t] <- sum(N_total[1:2, t+1]) / sum(N_total[1:2, t]) 
-  } # t
 }

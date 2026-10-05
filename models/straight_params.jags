@@ -2338,7 +2338,7 @@ model {
     qgamma[t] <- prod(gamma[1, 1:(t-1)])
   }
 
-  # gamma is indexed [1=no-enter, 2=enter ID age2, 3=enter BC age2, ..., 32=enter BC age16]
+  # gamma is indexed [1=no-enter, 2=ID age2, 3=BC age2, ..., 31= BC age16]
   # reorganize as c[location, age, t]
   for (loc in 1:n.locations) {  # ID, BC
     for (a in 1:n.ages) {  # ages = 2 - 15
