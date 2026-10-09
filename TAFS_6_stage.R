@@ -21,7 +21,6 @@ na    <- ni %/% 4
 
 source("age_ch.R")
 
-# y <- y[,-ncol(y)]   # exclude 2025 data for incompleteness
 dim(y)              # original data dimensions 5920 x 13
 
 # add dummy occasion, following K&S 2012
