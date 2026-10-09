@@ -26,10 +26,7 @@ dim(y)              # original data dimensions 5920 x 13
 # add dummy occasion, following K&S 2012
 y <- cbind(rep(0, dim(y)[1]), y)
 
-# distill down states >=6 to 6
-y[y %in% c(seq(11, 29, 2))] <- 9
-y[y %in% c(seq(12, 30, 2))] <- 10
-
+# marginalization function
 collapse.ch <- function(ch){
   options(warn=-1)
   ch.char = apply(ch, 1, function(x) paste(x, collapse = ","))
